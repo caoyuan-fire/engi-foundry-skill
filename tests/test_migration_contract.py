@@ -33,8 +33,15 @@ class MigrationContractTests(unittest.TestCase):
         content = MIGRATION.read_text()
         self.assertIn("artifact content unchanged", content)
         self.assertIn("non-control content unchanged", content)
-        self.assertIn("does not edit, reformat, reinterpret, or summarize", content)
+        self.assertIn("does not edit, reformat, reinterpret, summarize", content)
         self.assertIn(".engifoundry/artifacts/legacy/", WORKSPACE.read_text())
+
+    def test_migrated_paks_are_preserved_without_current_review(self):
+        content = MIGRATION.read_text()
+        self.assertIn('`executionMode: migration`', content)
+        self.assertIn("may remain absent", content)
+        self.assertIn("preserve, do not Review, and do not question", content)
+        self.assertIn("must not infer `direct` or `package` from structure", content)
 
     def test_inheritance_precedes_archival(self):
         content = MIGRATION.read_text()
@@ -43,7 +50,7 @@ class MigrationContractTests(unittest.TestCase):
         self.assertIn("matching active directory under `.engifoundry/artifacts/`", content)
         self.assertIn("every archived item has a factual reason", content)
 
-    def test_only_control_json_is_rebuilt(self):
+    def test_current_control_is_rebuilt_without_rejudging_history(self):
         content = MIGRATION.read_text()
         for name in (
             "phase.index.json",
@@ -53,7 +60,8 @@ class MigrationContractTests(unittest.TestCase):
         ):
             self.assertIn(name, content)
         self.assertIn("Other JSON files are historical content", content)
-        self.assertIn("Never copy a legacy control JSON into an active current path", content)
+        self.assertIn("without rewriting inherited historical records", content)
+        self.assertIn("validate provenance and preservation only", content)
 
     def test_migration_has_no_program_interface(self):
         scripts = INIT.parent / "scripts"

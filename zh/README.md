@@ -37,11 +37,11 @@ Audit | Review | Docs
 - Router 声明可用契约、典型契约组合和已记录的状态事实。
 - Agent 根据用户目标选择并读取足够完整的契约集合。
 - Audit 判断新任务应直接执行还是编制 Package。
-- Review 是可复用规则集，必须在新的干净上下文 Reviewer Agent 中执行。
+- Review 是可复用规则集；只有执行范围或影响范围证明独立 Review 有价值的 Job 才使用它，每次实际 Review 仍必须采用新的干净上下文。
 - Docs 只在用户明确要求时提炼详细人读文档。
 - 状态描述当前工程事实，不是工作流事件。
 
-典型 Package 契约集合是 Orch、Exec、Verify、Deliver。Direct 工作不创建 Package，但仍遵守 Router 的工程质量底线。
+每项工程执行都有 PAK 执行标识。Direct 工作只记录一个极简 Job 与状态，不进入完整 Review、Verify 或 Deliver；完整编制的 Package 工作使用典型的 Orch、Exec、Verify、Deliver 契约集合。
 
 ## 快速开始
 

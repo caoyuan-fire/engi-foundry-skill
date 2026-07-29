@@ -37,11 +37,11 @@ Audit | Review | Docs
 - Router declares the available contracts, typical contract combinations, and recorded state signals.
 - The Agent selects and reads the contracts needed to reach the user's requested endpoint.
 - Audit classifies new work as direct or packaged.
-- Review is a reusable rule set and always runs in a fresh Reviewer Agent context.
+- Review is a reusable rule set; Jobs use it only when their scope or impact justifies independent Review, and every actual Review runs in a fresh Reviewer Agent context.
 - Docs produces detailed human-readable documents only when explicitly requested.
 - States describe current project facts; they are not workflow events.
 
-The typical packaged contract set is Orch, Exec, Verify, and Deliver. Direct work does not create a Package, but it still follows Router quality rules.
+Every engineering action has a PAK execution identity. Direct work records one minimal Job and status without entering packaged Review, Verify, or Deliver. Fully planned Package work uses the typical Orch, Exec, Verify, and Deliver contract set.
 
 ## Quickstart
 

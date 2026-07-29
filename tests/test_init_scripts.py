@@ -138,6 +138,7 @@ class InitScriptsTests(unittest.TestCase):
                         tmp,
                     ],
                     text=True,
+                    encoding="utf-8",
                     stdout=subprocess.PIPE,
                     stderr=subprocess.PIPE,
                 )

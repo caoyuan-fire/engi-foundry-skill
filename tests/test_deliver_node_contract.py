@@ -13,6 +13,7 @@ class DeliverNodeContractTests(unittest.TestCase):
         self.assertIn("latest verification result is `verified-available`", content)
         self.assertIn("Verification evidence is input", content)
         self.assertIn("does not repeat Verify or Review", content)
+        self.assertIn("`extension-required`, `rejected`, or `blocked` cannot enter Deliver", content)
 
     def test_automation_modes_control_acceptance(self):
         content = SKILL.read_text()

@@ -9,7 +9,7 @@ Read `./engifoundry.config.json`, the project-owned workspace guide, Workflow co
 
 ## Boundary
 
-The Agent reads this contract only for a PAK whose latest verification result is `verified-available` and whose execution status is `verified-available` or `acceptance-pending`. Verification evidence is input; during this work the Agent does not repeat Verify or Review, implement rework, or revise contracts.
+The Agent reads this contract only for a PAK whose latest verification result is `verified-available` and whose execution status is `verified-available` or `acceptance-pending`. `extension-required`, `rejected`, or `blocked` cannot enter Deliver. Verification evidence is input; during this work the Agent does not repeat Verify or Review, implement rework, or revise contracts.
 
 ## Acceptance
 

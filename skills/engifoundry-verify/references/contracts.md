@@ -4,13 +4,14 @@
 
 | Package execution status | Current fact |
 | --- | --- |
-| `jobs-completed` | Every Job satisfies its completion facts; goal-level verification has not produced a newer conclusion. |
-| `verifying` | The Agent is gathering fresh evidence for the complete PAK goal. |
-| `verified-available` | Every criterion and required check is satisfied and usable evidence is available to Deliver. This is not `pass`, approval, acceptance, or delivery. |
-| `rework-required` | At least one `implementation` or `contract` finding shows the current PAK goal or contract is unsatisfied. |
-| `blocked` | A required goal-level check is objectively unavailable and no valid alternative evidence exists. |
+| `jobs-completed` | Every current Job is complete; PAK-level synthesis has no newer conclusion. |
+| `verifying` | The Agent is mapping current Job conclusions and evidence to the PAK contract. |
+| `verified-available` | Every criterion is satisfied and remaining risk rationale is sufficient. This is not approval or delivery. |
+| `extension-required` | One complete specification requires exactly one appended Job; no earlier extension was used. |
+| `rejected` | A major evidenced contract breach makes the execution chain unacceptable, or its single extension failed to close the specified gap. |
+| `blocked` | An objective unavailable requirement prevents a conclusion and no valid alternative evidence exists. |
 
-Every concluded verification state attaches its immutable record path as `execution.verificationRef`. An implementation finding also means affected Jobs are `rework-required`; a contract finding means planning is `rework-required`.
+Every concluded state attaches an immutable record as `execution.verificationRef`. Verify does not rewrite completed Job states.
 
 ## Record Location
 
@@ -19,6 +20,10 @@ Every concluded verification state attaches its immutable record path as `execut
 ```
 
 Allocate `VERIFY-*` monotonically. Never overwrite or renumber an earlier attempt.
+
+## Common Record
+
+Every result records each PAK criterion exactly once, current evidence references, Review risk dispositions relevant to the goal, and only checks added by Verify itself. A check records a reproducible command or concise method. Evidence references point to durable outputs rather than copied logs.
 
 ## Available Evidence
 
@@ -33,69 +38,75 @@ Allocate `VERIFY-*` monotonically. Never overwrite or renumber an earlier attemp
     {
       "criterion": "The complete target workflow works as specified.",
       "status": "satisfied",
-      "evidenceRefs": ["check:CHECK-001"]
+      "evidenceRefs": ["JOB-002:result", "check:CHECK-001"]
+    }
+  ],
+  "riskDispositions": [
+    {
+      "findingRef": "JOB-002/REVIEW-001/F-002",
+      "status": "sufficient",
+      "reason": "The behavior is outside the recorded compatibility boundary."
     }
   ],
   "checks": [
     {
       "checkId": "CHECK-001",
-      "name": "automated-tests",
-      "command": "npm test",
+      "name": "pak-integration",
+      "command": "npm test -- integration",
       "status": "succeeded"
     }
   ]
 }
 ```
 
-Rules:
+Omit `checks` when current Job evidence already proves every criterion. Omit `findings` and `extension` for `verified-available`.
 
-- `criteria` contains every PAK acceptance criterion exactly once.
-- Criterion status is `satisfied` or `unsatisfied`.
-- Check status is `succeeded`, `failed`, or `blocked`.
-- `checkId` is unique within the verification record and may be referenced as `check:CHECK-001`.
-- A check records a reproducible `command` or a concise `method`.
-- Evidence references point to durable outputs; never copy raw or long logs.
-- Omit `findings` when the result is `verified-available`.
+## One Extension
 
-## Rework Evidence
+`extension-required` contains one complete extension specification:
 
 ```json
 {
   "schemaVersion": 1,
   "phaseId": "PHASE-001",
   "packageId": "PAK-001",
-  "verificationId": "VERIFY-002",
-  "result": "rework-required",
-  "criteria": [
-    {
-      "criterion": "The complete target workflow works as specified.",
-      "status": "unsatisfied",
-      "evidenceRefs": ["check:CHECK-001"]
-    }
-  ],
-  "checks": [
-    {
-      "checkId": "CHECK-001",
-      "name": "automated-tests",
-      "command": "npm test",
-      "status": "failed"
-    }
-  ],
-  "findings": [
-    {
-      "kind": "implementation",
-      "fact": "The final action does not persist the submitted value.",
-      "evidenceRef": "check:CHECK-001",
-      "affectedJobs": ["JOB-002"]
-    }
-  ]
+  "verificationId": "VERIFY-001",
+  "result": "extension-required",
+  "extensionUsed": true,
+  "criteria": [],
+  "riskDispositions": [],
+  "extension": {
+    "extensionId": "EXT-001",
+    "goal": "Close all remaining compatibility evidence gaps.",
+    "contractRefs": ["PAK:AC-003"],
+    "basisRefs": ["JOB-005/REVIEW-001/F-003"],
+    "fact": "Legacy compatibility is not demonstrated.",
+    "dependencies": ["JOB-003", "JOB-005"],
+    "protectedJobs": ["JOB-001", "JOB-002", "JOB-003", "JOB-004", "JOB-005"],
+    "requiredOutcome": "Demonstrate the recorded compatibility boundary.",
+    "acceptanceCriteria": ["Version 1 and version 2 fixtures pass."],
+    "verificationPlan": ["Run the compatibility integration check."],
+    "sufficiencyArgument": "This is the only uncovered PAK criterion and the requested evidence closes it."
+  }
 }
 ```
 
-Finding kind is `implementation` or `contract`. State an observed fact, not a proposed solution. Add `evidenceRef` and `affectedJobs` only when relevant.
+Rules:
 
-For `blocked`, replace `findings` with one `blocker` containing the objective fact, unavailable requirement, and any alternative evidence attempted.
+- The specification aggregates every known contract and evidence gap.
+- It requires exactly one appended Job and protects every unchanged completed Job.
+- `extensionUsed: true` is recorded with the first extension conclusion and remains true.
+- A PAK with any prior extension record cannot produce another `extension-required` result.
+- Orch records the appended Job's `extensionRef` to this extension.
+
+## Rejected Chain
+
+`rejected` contains one `rejection` with the major contract breach, evidence, contract references, and why the single extension cannot or did not close it. It is terminal for the PAK execution chain and does not schedule Job rework.
+
+## Blocked
+
+`blocked` contains one `blocker` with the objective fact, unavailable requirement, and alternative evidence attempted.
 
 ## Forbidden Content
 
-Do not store prompts, reasoning, raw streams, routine progress, complete command output, duplicated Job Reviews, approval decisions, or delivery conclusions.
+Do not store prompts, reasoning, raw streams, routine progress, complete command output, duplicated Job Reviews, approval decisions, implementation preferences, or delivery conclusions.

@@ -73,6 +73,7 @@ class VerifyScriptsTests(unittest.TestCase):
                 " 1 ， 3 ",
             ],
             text=True,
+            encoding="utf-8",
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )

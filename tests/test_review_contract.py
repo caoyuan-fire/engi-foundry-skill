@@ -49,6 +49,22 @@ class ReviewContractTests(unittest.TestCase):
         self.assertIn("is `rework-required`, not `blocked`", content)
         self.assertIn("Never use `blocked` for uncertainty", content)
 
+    def test_only_blocking_findings_require_rework(self):
+        skill = SKILL.read_text()
+        contract = CONTRACT.read_text()
+        self.assertIn("at least one unresolved blocking finding", skill)
+        self.assertIn('"blocking": true', contract)
+        self.assertIn('"blocking": false', contract)
+        self.assertIn("non-blocking findings", skill)
+        self.assertIn("contractRefs", contract)
+
+    def test_review_has_a_finite_convergence_rule(self):
+        content = SKILL.read_text()
+        self.assertIn("two automatic rework rounds", content)
+        self.assertIn("stop automatic retry", content)
+        self.assertIn("introduced by the correction", content)
+        self.assertIn("new evidence of a blocking contract breach", content)
+
     def test_attempts_are_immutable_and_minimal(self):
         content = CONTRACT.read_text()
         self.assertIn("Every attempt is immutable", content)

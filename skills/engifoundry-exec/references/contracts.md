@@ -6,10 +6,10 @@
 | --- | --- |
 | `planned` | A reviewed Job contract exists and implementation has not started. |
 | `in-progress` | Implementation is active and no complete result is awaiting Review. |
-| `pending-review` | Required output and fresh execution evidence exist, but completion facts are not yet satisfied. A pass `reviewRef` means only approval or final recording remains. |
-| `approval-pending` | Current Review passed and `job-approval` still lacks the user's decision. |
-| `completed` | Required outputs exist, current clean-context Review passed, and configured approval is satisfied. |
-| `rework-required` | Current Review, Verify, Deliver, or user evidence shows that output or contract facts are unsatisfied. |
+| `pending-review` | `reviewRequired` is true and required output and fresh evidence exist, but Review has not concluded. A pass `reviewRef` means only approval or final recording remains. |
+| `approval-pending` | Current execution evidence and any required Review passed, but `job-approval` still lacks the user's decision. |
+| `completed` | Required outputs and evidence exist, required Review passed or `reviewRequired` is false, and configured approval is satisfied. |
+| `rework-required` | Current blocking Review, Deliver rejection, or user evidence shows that output or contract facts are unsatisfied. Verify never schedules Job rework. |
 | `blocked` | An objective condition prevents execution or Review and cannot be resolved or routed around. |
 
 | Package execution status | Current fact |
@@ -20,7 +20,7 @@
 | `rework-required` | Current evidence requires implementation or contract correction before all Jobs can again be complete. |
 | `blocked` | An objective execution condition remains unresolved. |
 
-Newer evidence may make a former `completed` or `jobs-completed` record inaccurate. The Agent reconciles it to the state whose meaning matches current facts; no separate reopen state exists.
+There is no separate reopen state. Dependency alone never changes an upstream completed Job. Newer evidence may change one only when a blocking finding cites that Job's own violated contract, invalidated evidence, causal fact, and why downstream correction is insufficient; older records remain preserved.
 
 ## Result Location
 
@@ -40,6 +40,7 @@ Write it atomically only when the Job reaches `completed` or factual `blocked`. 
   "phaseId": "PHASE-001",
   "packageId": "PAK-001",
   "jobId": "JOB-001",
+  "reviewRequired": true,
   "executorId": "codex-cli",
   "result": {
     "status": "completed",
@@ -60,7 +61,8 @@ Rules:
 - `changedAreas` contains paths or external objects, not a prose diff.
 - `outputs` contains durable result references that cannot be inferred from the workspace diff.
 - Omit `changedAreas` or `outputs` when empty.
-- A completed result requires `reviewRef` to a pass record.
+- A completed result requires `reviewRef` to a pass record only when `reviewRequired` is true.
+- A Job with `reviewRequired: false` completes from required outputs and execution evidence without an independent Review record.
 - Do not duplicate Review content.
 
 ## Exceptions

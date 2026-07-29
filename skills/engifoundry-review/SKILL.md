@@ -19,24 +19,32 @@ Read `./engifoundry.config.json`, the project-owned workspace guide, [contracts.
 
 ## Review
 
-Inspect every applicable concern:
+Inspect applicable contract and material-risk concerns:
 
 - requirement and contract compliance;
 - scope, dependencies, allowed and forbidden areas;
-- correctness and completeness;
+- correctness required by the recorded acceptance criteria;
 - tests and verification evidence supporting the claimed result;
 - record and reference consistency;
-- material delivery risk.
+- material security, data, compatibility, destructive, or delivery risk.
 
-Order findings by impact and tie each to evidence. After rework, review the complete current subject again; never perform a delta-only approval.
+Review evaluates the recorded contract, required project checks such as configured lint, and the material-risk floor. It does not enlarge the goal, require a preferred implementation, or block on style, optional refactoring, unrequested enhancement, unsupported speculation, or unrelated pre-existing defects.
+
+Every finding states `blocking`. A blocking finding requires evidence of an acceptance or scope breach, failed required check, missing required output, reproducible regression, dependency incompatibility, or material risk. Other findings are non-blocking. Order findings by impact and tie blocking findings to `contractRefs` and evidence.
 
 The Reviewer Agent records exactly one conclusion:
 
-- `pass`: no actionable factual defect remains.
-- `rework-required`: at least one correctable subject or contract finding exists.
+- `pass`: no unresolved blocking finding remains; non-blocking findings may remain recorded.
+- `rework-required`: at least one unresolved blocking finding exists.
 - `blocked`: an objective condition prevents Review itself from reaching a conclusion and no valid alternative evidence exists.
 
-A missing output, failed check, incorrect content, contract conflict, or insufficient evidence is `rework-required`, not `blocked`. Never use `blocked` for uncertainty, difficulty, preference, or work the producing Agent can correct.
+A blocking missing output, failed required check, contract conflict, or insufficient required evidence is `rework-required`, not `blocked`. Never use `blocked` for uncertainty, difficulty, preference, or correctable work.
+
+## Convergence
+
+The first Review establishes the blocking finding set. After correction, inspect the complete current subject for regression, but add a new blocking finding only when it was introduced by the correction or new evidence of a blocking contract breach became available. Other newly noticed issues are non-blocking.
+
+One subject receives at most two automatic rework rounds. If a blocking finding remains after the second correction Review, record the current `rework-required` conclusion and stop automatic retry. Renaming or splitting a finding does not reset this limit. A later explicit continuation uses the same recorded attempts rather than starting a new automatic cycle.
 
 ## Record And State
 
@@ -47,3 +55,5 @@ For every actual Review attempt, the Reviewer Agent writes one new immutable Rev
 - Other durable outputs use the immutable Review record without an invented control state.
 
 The Reviewer Agent records findings and applicable state facts. It does not repair the reviewed subject, change its contract, accept delivery, or continue unrelated work.
+
+Blocking, advisory, and convergence examples are in [examples.md](references/examples.md).

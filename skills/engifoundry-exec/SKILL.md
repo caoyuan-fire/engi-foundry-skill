@@ -23,28 +23,28 @@ Apply all four rules:
 
 1. **TDD:** For behavior changes, write the failing test first when feasible. Otherwise record the factual exception and use alternative verification.
 2. **Systematic debugging:** Reproduce or characterize, gather evidence, form a hypothesis, make a targeted fix, then verify. Never jump from a symptom to a broad rewrite.
-3. **Review:** After Job output and fresh execution evidence exist, record `pending-review`. A fresh Reviewer Agent reads `engifoundry-review`, reviews the complete Job result, and records the Review facts. Rework receives another complete Review. A blocked Review requires objective facts.
+3. **Review:** Apply the Job's `reviewRequired`. When true, output and fresh evidence lead to `pending-review`, and a genuinely fresh Reviewer reads `engifoundry-review`. When false, required outputs and execution evidence can complete Review facts without an independent Review record. Scope expansion, failed required checks, shared-interface changes, or material security, data, compatibility, destructive, or delivery risk set `reviewRequired` to true before completion.
 4. **Verification before completion:** Produce fresh, task-appropriate execution evidence for Review. Failed checks are failed results. Do not claim a Job complete from Executor handback alone.
 
-If the same rework class fails more than twice, stop retrying and realign the failure facts. Rework never permits scope expansion, forbidden edits, skipped verification, or self-approval.
+Review correction follows the two automatic rework rounds and new-finding limits in Review. Rework never permits scope expansion, forbidden edits, skipped verification, or self-approval.
 
 ## Completion
 
 Write one concise Job result using the reference contract. Normal results contain only effective information. Add `exceptions` only for fallback, deviation, failure, or blocker facts. Never store prompts, reasoning, raw streams, routine progress, command transcripts, or long logs.
 
-Before implementation begins, the Package and selected Job record `in-progress`. Finished implementation with required outputs and fresh evidence is `pending-review`, not `completed`. Executor handback alone is never completion.
+Before implementation begins, the Package and selected Job record `in-progress`. Finished implementation with required outputs and fresh evidence is `pending-review` when `reviewRequired` is true; otherwise it is eligible for completion or configured approval. Executor handback alone is never completion.
 
-A Job is `completed` only while its required outputs exist, its current Review is `pass`, and any configured user approval exists. The other completion facts are:
+A Job is `completed` while its required outputs and evidence exist, any required Review is `pass`, and configured user approval exists. A skipped Review is valid only with `reviewRequired: false`. The other completion facts are:
 
-- `approval-pending`: current Review passed, but `job-approval` has no user decision.
-- `rework-required`: current Review, Verify, Deliver, or user evidence shows that Job output or its contract does not satisfy the required facts.
+- `approval-pending`: current execution evidence and any required Review passed, but `job-approval` has no user decision.
+- `rework-required`: current blocking Review, Deliver rejection, or user evidence shows that Job output or its contract does not satisfy the required facts.
 - `blocked`: an objective condition prevents bounded execution or Review and cannot be resolved or routed around.
 
-Under `job-approval`, present the current Review result. User approval supplies the missing completion fact. An actionable implementation rejection is recorded in `reworkFacts`; a rejection that changes the contract also makes Package planning `rework-required`.
+Under `job-approval`, present the current Job execution conclusion and its Review result when Review occurred. User approval supplies the missing completion fact. An actionable implementation rejection is recorded in `reworkFacts`; a rejection that changes the contract also makes Package planning `rework-required`.
 
-Implementation rework evidence identifies the affected Jobs; those Jobs are `rework-required`, and Package execution is `rework-required` until every Job again satisfies `completed`. Contract rework evidence means Package planning is `rework-required`; the Agent reads Orch before changing implementation. A rejection without an actionable fact leaves `approval-pending` and requires the reason.
+A downstream finding affects its current Job by default; dependency alone never invalidates a completed upstream Job. Reopening an upstream Job requires a blocking finding proving that Job violated its own contract, the exact invalidated criterion and evidence, causal evidence, and why bounded downstream correction cannot resolve it. Reopen only the minimum evidenced set, and re-Review only changed Jobs; unchanged completion and evidence remain current. Non-blocking findings cannot reopen completion. A contract change reads Orch before implementation. A rejection without an actionable blocking fact leaves `approval-pending` and requires the reason.
 
-Package execution is `jobs-completed` only while every Job satisfies `completed`. The Agent does not perform final Package verification or delivery while applying Exec.
+Package execution is `jobs-completed` when every current Job satisfies `completed`. Historical completion evidence remains attached even if a qualifying blocking fact later changes current state. The Agent does not perform final Package verification or delivery while applying Exec.
 
 ## Continuation
 

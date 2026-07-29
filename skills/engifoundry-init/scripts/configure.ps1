@@ -268,11 +268,11 @@ function Emit-Workflow {
   if ($Phase -eq "automation") {
     $id = "workflow.automation"
     $prompt = if ($Locale -like "zh*") { "请选择任务流程的自动化程度：" } else { "Choose how automatically the task workflow should advance:" }
-    $labels = if ($Locale -like "zh*") { @("逐项审批（每个 Job Review 结果及最终 PAK Verify 结果都需要审批）", "仅最终审批（自动推进 Job Review，只在 Deliver 前审批最终 PAK Verify 结果，推荐）", "全自动（自动推进 Job Review、PAK Verify 和 Deliver）") } else { @("Approve each step (approve every Job Review result and the final PAK Verify result)", "Final approval only (advance through Job Review automatically and approve the final PAK Verify result before Deliver; recommended)", "Full auto (advance through Job Review, PAK Verify, and Deliver automatically)") }
+    $labels = if ($Locale -like "zh*") { @("逐项审批（每个 Job 执行结论、实际发生的 Review 结果及最终 PAK Verify 结果都需要审批）", "仅最终审批（自动推进 Job 与实际需要的 Review，只在 Deliver 前审批最终 PAK Verify 结果，推荐）", "全自动（自动推进 Job、实际需要的 Review、PAK Verify 和 Deliver）") } else { @("Approve each step (approve every Job conclusion, any actual Review result, and the final PAK Verify result)", "Final approval only (advance Jobs and required Reviews automatically, then approve the final PAK Verify result before Deliver; recommended)", "Full auto (advance Jobs, required Reviews, PAK Verify, and Deliver automatically)") }
   } else {
     $id = "workflow.action-preference"
     $prompt = if ($Locale -like "zh*") { "请选择你偏好的任务处理方式：" } else { "Choose your preferred way to handle tasks:" }
-    $labels = if ($Locale -like "zh*") { @("优先创建 Package（除机械、琐碎修改外，所有行动都创建 Package）", "平衡模式（多步骤、跨模块、边界不清、委派或有显著风险时创建 Package，推荐）", "优先直接执行（明确且可控时直接执行；无法可靠控制范围、风险或交付质量时仍创建 Package）") } else { @("Package first (create a Package for every action except mechanical, trivial changes)", "Balanced (create a Package for multi-step, cross-module, unclear, delegated, or meaningfully risky work; recommended)", "Direct first (act directly on clear, controlled work, but still create a Package when scope, risk, or delivery quality cannot be controlled reliably)") }
+    $labels = if ($Locale -like "zh*") { @("优先完整编制（存在有独立目标、验收或审查价值的拆分单元时优先完整编制）", "平衡模式（多个可独立验收单元、显著依赖风险、委派或交接时完整编制，推荐）", "优先直接执行（默认极简执行；仅在完整编制具有明确拆分、审查或风险控制价值时升级）") } else { @("Package first (fully plan work when decomposition units have independent goals, acceptance, or Review value)", "Balanced (fully plan independently acceptable units, material dependency risk, delegation, or handoff; recommended)", "Direct first (use minimal execution by default; upgrade only for demonstrable decomposition, Review, or risk-control value)") }
   }
   $options = for ($index = 0; $index -lt 3; $index++) {
     [ordered]@{ id = "$($index + 1)"; displayNumber = $index + 1; label = $labels[$index]; behavior = "select-value" }
@@ -353,14 +353,14 @@ function Commit-Configuration {
   $State.phase = "complete"; $State.revision++; Save-State $State
   if ($Locale -like "zh*") {
     $automationLabel = switch ($State.automationMode) {
-      "job-approval" { "逐项审批（每个 Job Review 结果及最终 PAK Verify 结果都需要审批）" }
-      "package-approval" { "仅最终审批（自动推进 Job Review，只在 Deliver 前审批最终 PAK Verify 结果，推荐）" }
-      "full-auto" { "全自动（自动推进 Job Review、PAK Verify 和 Deliver）" }
+      "job-approval" { "逐项审批（每个 Job 执行结论、实际发生的 Review 结果及最终 PAK Verify 结果都需要审批）" }
+      "package-approval" { "仅最终审批（自动推进 Job 与实际需要的 Review，只在 Deliver 前审批最终 PAK Verify 结果，推荐）" }
+      "full-auto" { "全自动（自动推进 Job、实际需要的 Review、PAK Verify 和 Deliver）" }
     }
     $actionLabel = switch ($State.actionPreference) {
-      "package-first" { "优先创建 Package（除机械、琐碎修改外，所有行动都创建 Package）" }
-      "balanced" { "平衡模式（多步骤、跨模块、边界不清、委派或有显著风险时创建 Package，推荐）" }
-      "direct-first" { "优先直接执行（明确且可控时直接执行；无法可靠控制范围、风险或交付质量时仍创建 Package）" }
+      "package-first" { "优先完整编制（存在有独立目标、验收或审查价值的拆分单元时优先完整编制）" }
+      "balanced" { "平衡模式（多个可独立验收单元、显著依赖风险、委派或交接时完整编制，推荐）" }
+      "direct-first" { "优先直接执行（默认极简执行；仅在完整编制具有明确拆分、审查或风险控制价值时升级）" }
     }
     $lines = @(
       "协作执行 Agent CLI：$($State.executor.label)",
@@ -372,14 +372,14 @@ function Commit-Configuration {
   }
   else {
     $automationLabel = switch ($State.automationMode) {
-      "job-approval" { "Approve each step (approve every Job Review result and the final PAK Verify result)" }
-      "package-approval" { "Final approval only (advance through Job Review automatically and approve the final PAK Verify result before Deliver; recommended)" }
-      "full-auto" { "Full auto (advance through Job Review, PAK Verify, and Deliver automatically)" }
+      "job-approval" { "Approve each step (approve every Job conclusion, any actual Review result, and the final PAK Verify result)" }
+      "package-approval" { "Final approval only (advance Jobs and required Reviews automatically, then approve the final PAK Verify result before Deliver; recommended)" }
+      "full-auto" { "Full auto (advance Jobs, required Reviews, PAK Verify, and Deliver automatically)" }
     }
     $actionLabel = switch ($State.actionPreference) {
-      "package-first" { "Package first (create a Package for every action except mechanical, trivial changes)" }
-      "balanced" { "Balanced (create a Package for multi-step, cross-module, unclear, delegated, or meaningfully risky work; recommended)" }
-      "direct-first" { "Direct first (act directly on clear, controlled work, but still create a Package when scope, risk, or delivery quality cannot be controlled reliably)" }
+      "package-first" { "Package first (fully plan work when decomposition units have independent goals, acceptance, or Review value)" }
+      "balanced" { "Balanced (fully plan independently acceptable units, material dependency risk, delegation, or handoff; recommended)" }
+      "direct-first" { "Direct first (use minimal execution by default; upgrade only for demonstrable decomposition, Review, or risk-control value)" }
     }
     $lines = @(
       "Execution Agent CLI: $($State.executor.label)",

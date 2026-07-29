@@ -20,14 +20,14 @@ class AuditContractTests(unittest.TestCase):
         self.assertIn("as `direct`, `package`, or `blocked`", content)
         self.assertNotIn("Return only", content)
         self.assertNotIn('"status"', content)
-        self.assertIn("Ambiguity produces `package`, not `blocked`", content)
+        self.assertIn("Ordinary implementation uncertainty", content)
+        self.assertIn("material-risk ambiguity produces `package`, not `blocked`", content)
         self.assertIn("objective inaccessible or invalid required input", content)
 
     def test_package_facts_override_preferences(self):
         content = SKILL.read_text()
         for fact in (
-            "explicitly requests a Package",
-            "dependent Jobs",
+            "explicitly requests full Package",
             "Executor delegation",
             "cross-session or human handoff",
             "material security, data, release, migration, destructive, or delivery risk",
@@ -36,13 +36,24 @@ class AuditContractTests(unittest.TestCase):
         for preference in ("package-first", "balanced", "direct-first"):
             self.assertIn(f"`{preference}`", content)
 
+    def test_multi_step_is_not_itself_a_package_reason(self):
+        content = SKILL.read_text()
+        self.assertIn("ordinary steps inside one atomic goal", content)
+        self.assertIn("independent acceptance", content)
+        self.assertIn("independent Review value", content)
+
+    def test_direct_still_creates_a_pak_record(self):
+        content = SKILL.read_text()
+        self.assertIn("minimal PAK", content)
+        self.assertNotIn("without Package artifacts", content)
+
     def test_direct_is_a_declared_non_node_destination(self):
         audit = SKILL.read_text()
         orch = ORCH.read_text()
         router = ROUTER.read_text()
-        self.assertIn("Router Group Rules", audit)
-        self.assertIn("continues under the Router Group Rules", orch)
-        self.assertIn("Agent direct action for a `direct` Audit classification", router)
+        self.assertIn("before Agent action", audit)
+        self.assertIn("continues under Router Group Rules", orch)
+        self.assertIn("Minimal PAK direct action", router)
         self.assertIn("declared non-Node destination", router)
 
 

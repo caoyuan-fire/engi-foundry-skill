@@ -1,6 +1,6 @@
 param(
   [Parameter(Mandatory = $true)]
-  [ValidateSet("create-phase", "create-package", "check")]
+  [ValidateSet("create-phase", "create-direct", "create-package", "append-job", "check")]
   [string]$Action,
   [string]$ProjectRoot = ".",
   [ValidateSet("mainline", "extension")]
@@ -9,7 +9,8 @@ param(
   [string]$PhaseId = "",
   [string]$PackageId = "",
   [int]$JobCount = 0,
-  [string]$Title = "Task goal"
+  [string]$Title = "Task goal",
+  [string]$ExtensionRef = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -126,11 +127,27 @@ function Package-Directory {
 function Test-Package {
   $directory = Package-Directory
   $errors = [Collections.Generic.List[string]]::new()
-  foreach ($file in @("summary.md", "package.config.json")) {
+  $packagePath = Join-Path $directory "package.config.json"
+  if (-not (Test-Path -LiteralPath $packagePath -PathType Leaf)) {
+    return [ordered]@{ status = "invalid"; reason = "package-check-failed"; details = @("missing-package-config") }
+  }
+  $package = Read-Json $packagePath
+  if ($package.executionMode -eq "direct") {
+    $jobMd = Join-Path $directory "jobs/JOB-001/job.md"
+    if (-not (Test-Path -LiteralPath $jobMd -PathType Leaf)) { $errors.Add("missing-job-md") }
+    if (Test-Path -LiteralPath (Join-Path $directory "summary.md")) { $errors.Add("direct-summary-not-allowed") }
+    if (Test-Path -LiteralPath (Join-Path $directory "jobs/JOB-001/job.config.json")) { $errors.Add("direct-job-config-not-allowed") }
+    if ($package.execution.status -notin @("in-progress", "completed", "blocked")) { $errors.Add("invalid-direct-status") }
+    if ($errors.Count -gt 0) { return [ordered]@{ status = "invalid"; reason = "package-check-failed"; details = @($errors) } }
+    return [ordered]@{ status = "ok"; phaseId = $PhaseId; packageId = $PackageId; executionMode = "direct"; jobCount = 1 }
+  }
+  if ($package.executionMode -eq "migration") {
+    return [ordered]@{ status = "ok"; phaseId = $PhaseId; packageId = $PackageId; executionMode = "migration"; preserved = $true }
+  }
+  if ($package.executionMode -ne "package") { $errors.Add("missing-or-invalid-execution-mode") }
+  foreach ($file in @("summary.md")) {
     $path = Join-Path $directory $file
-    if (-not (Test-Path -LiteralPath $path -PathType Leaf) -or (Get-Item -LiteralPath $path).Length -eq 0) {
-      $errors.Add("missing-$file")
-    }
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf) -or (Get-Item -LiteralPath $path).Length -eq 0) { $errors.Add("missing-$file") }
   }
   $summaryPath = Join-Path $directory "summary.md"
   if (Test-Path -LiteralPath $summaryPath -PathType Leaf) {
@@ -139,7 +156,6 @@ function Test-Package {
   $jobsRoot = Join-Path $directory "jobs"
   if (-not (Test-Path -LiteralPath $jobsRoot -PathType Container)) { $errors.Add("missing-jobs") }
   if (Test-Path -LiteralPath (Join-Path $directory "package.config.json") -PathType Leaf) {
-    $package = Read-Json (Join-Path $directory "package.config.json")
     if ($package.phaseId -ne $PhaseId) { $errors.Add("phase-mismatch") }
     if ($package.packageId -ne $PackageId) { $errors.Add("package-mismatch") }
     foreach ($field in @("acceptanceCriteria", "requiredArtifacts", "closeoutRequirements")) {
@@ -166,9 +182,10 @@ function Test-Package {
     if (Test-Path -LiteralPath $jobConfigPath -PathType Leaf) {
       $jobConfig = Read-Json $jobConfigPath
       if ($jobConfig.jobId -ne $job.Name) { $errors.Add("job-mismatch") }
-      foreach ($field in @("allowedAreas", "stopConditions", "acceptanceCriteria", "reviewRequirements", "requiredOutputs")) {
+      foreach ($field in @("allowedAreas", "stopConditions", "acceptanceCriteria", "requiredOutputs")) {
         if (@($jobConfig.$field).Count -eq 0) { $errors.Add("empty-job-$field") }
       }
+      if ($null -eq $jobConfig.reviewRequired) { $errors.Add("missing-review-required") }
     }
   }
   if ($errors.Count -gt 0) {
@@ -218,6 +235,28 @@ if (-not (Test-Path -LiteralPath $PhaseDirectory -PathType Container)) {
   exit 1
 }
 
+if ($Action -eq "create-direct") {
+  $phase = Read-Json (Join-Path $PhaseDirectory "phase.config.json")
+  if ($phase.status -ne "available") { Emit ([ordered]@{ status = "invalid"; reason = "phase-not-available" }); exit 1 }
+  $number = Next-Number $PhaseDirectory '^PAK-(\d{3})$'
+  $PackageId = "PAK-$($number.ToString('D3'))"
+  $directory = Join-Path $PhaseDirectory $PackageId
+  $jobDirectory = Join-Path $directory "jobs/JOB-001"
+  New-Item -ItemType Directory -Force -Path $jobDirectory | Out-Null
+  [IO.File]::WriteAllText((Join-Path $jobDirectory "job.md"), "# JOB-001$([Environment]::NewLine)$([Environment]::NewLine)$Title$([Environment]::NewLine)", [Text.UTF8Encoding]::new($false))
+  Write-Json (Join-Path $directory "package.config.json") ([ordered]@{
+    schemaVersion = 2
+    phaseId = $PhaseId
+    packageId = $PackageId
+    executionMode = "direct"
+    execution = [ordered]@{ status = "in-progress" }
+    jobs = @([ordered]@{ jobId = "JOB-001"; status = "in-progress"; goalRef = "jobs/JOB-001/job.md"; evidenceRefs = @() })
+  })
+  Rebuild-PhasePackages $PhaseDirectory
+  Emit ([ordered]@{ status = "created"; phaseId = $PhaseId; packageId = $PackageId; executionMode = "direct"; jobCount = 1 })
+  exit 0
+}
+
 if ($Action -eq "create-package") {
   if ($JobCount -lt 1 -or $JobCount -gt 999) {
     Emit ([ordered]@{ status = "error"; reason = "invalid-job-count" })
@@ -240,15 +279,17 @@ if ($Action -eq "create-package") {
     New-Item -ItemType Directory -Path $jobDirectory | Out-Null
     [IO.File]::WriteAllText((Join-Path $jobDirectory "job.md"), "# $jobId$([Environment]::NewLine)$([Environment]::NewLine)## Step Outcome$([Environment]::NewLine)$([Environment]::NewLine)TODO$([Environment]::NewLine)", [Text.UTF8Encoding]::new($false))
     Write-Json (Join-Path $jobDirectory "job.config.json") ([ordered]@{
-      schemaVersion = 1
+      schemaVersion = 2
       phaseId = $PhaseId
       packageId = $PackageId
       jobId = $jobId
       status = "planned"
       reviewRef = $null
+      reviewRequired = $false
       reworkFacts = @()
       type = "delegable"
       dependsOn = @()
+      extensionRef = $null
       allowedAreas = @()
       forbiddenAreas = @()
       stopConditions = @()
@@ -260,12 +301,13 @@ if ($Action -eq "create-package") {
   }
   [IO.File]::WriteAllText((Join-Path $directory "summary.md"), "# $PackageId`: $Title$([Environment]::NewLine)$([Environment]::NewLine)## Goal$([Environment]::NewLine)$([Environment]::NewLine)TODO$([Environment]::NewLine)", [Text.UTF8Encoding]::new($false))
   Write-Json (Join-Path $directory "package.config.json") ([ordered]@{
-    schemaVersion = 1
+    schemaVersion = 2
     phaseId = $PhaseId
     packageId = $PackageId
+    executionMode = "package"
     title = $Title
     planning = [ordered]@{ status = "draft"; reviewRef = $null }
-    execution = [ordered]@{ status = "not-started"; verificationRef = $null; deliveryRef = $null }
+    execution = [ordered]@{ status = "not-started"; verificationRef = $null; deliveryRef = $null; extensionRef = $null; extensionJobId = $null }
     jobs = $jobs
     acceptanceCriteria = @()
     requiredArtifacts = @()
@@ -284,6 +326,32 @@ $directory = Package-Directory
 if (-not (Test-Path -LiteralPath $directory -PathType Container)) {
   Emit ([ordered]@{ status = "invalid"; reason = "missing-package" })
   exit 1
+}
+
+if ($Action -eq "append-job") {
+  if ([string]::IsNullOrWhiteSpace($ExtensionRef)) { Emit ([ordered]@{ status = "error"; reason = "missing-extension-ref" }); exit 2 }
+  $packagePath = Join-Path $directory "package.config.json"
+  $package = Read-Json $packagePath
+  if ($package.executionMode -ne "package") { Emit ([ordered]@{ status = "invalid"; reason = "not-package-mode" }); exit 1 }
+  if ($null -ne $package.execution.extensionRef) { Emit ([ordered]@{ status = "invalid"; reason = "extension-already-used" }); exit 1 }
+  $jobsRoot = Join-Path $directory "jobs"
+  $number = Next-Number $jobsRoot '^JOB-(\d{3})$'
+  $jobId = "JOB-$($number.ToString('D3'))"
+  $jobDirectory = Join-Path $jobsRoot $jobId
+  New-Item -ItemType Directory -Path $jobDirectory | Out-Null
+  [IO.File]::WriteAllText((Join-Path $jobDirectory "job.md"), "# $jobId$([Environment]::NewLine)$([Environment]::NewLine)## Step Outcome$([Environment]::NewLine)$([Environment]::NewLine)$Title$([Environment]::NewLine)", [Text.UTF8Encoding]::new($false))
+  Write-Json (Join-Path $jobDirectory "job.config.json") ([ordered]@{
+    schemaVersion = 2; phaseId = $PhaseId; packageId = $PackageId; jobId = $jobId; status = "planned"
+    reviewRef = $null; reviewRequired = $true; reworkFacts = @(); type = "delegable"; dependsOn = @()
+    extensionRef = $ExtensionRef; allowedAreas = @(); forbiddenAreas = @(); stopConditions = @()
+    acceptanceCriteria = @(); reviewRequirements = @(); requiredOutputs = @()
+  })
+  $package.jobs = @($package.jobs) + @([pscustomobject]@{ jobId = $jobId; dependsOn = @() })
+  $package.execution.extensionRef = $ExtensionRef
+  $package.execution.extensionJobId = $jobId
+  Write-Json $packagePath $package
+  Emit ([ordered]@{ status = "created"; phaseId = $PhaseId; packageId = $PackageId; jobId = $jobId; extensionRef = $ExtensionRef })
+  exit 0
 }
 
 if ($Action -eq "check") {

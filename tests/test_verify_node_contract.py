@@ -19,26 +19,42 @@ class VerifyNodeContractTests(unittest.TestCase):
         self.assertIn("Never write `pass`", skill)
         self.assertIn("verified-available", contract)
         self.assertNotIn('"result": "pass"', contract)
-        self.assertIn("This is not `pass`, approval, acceptance, or delivery", contract)
+        self.assertIn("This is not approval or delivery", contract)
 
     def test_record_is_immutable_and_minimal(self):
         content = CONTRACT.read_text()
         self.assertIn("Never overwrite or renumber an earlier attempt", content)
-        self.assertIn("Omit `findings` when the result is `verified-available`", content)
+        self.assertIn("Omit `findings` and `extension` for `verified-available`", content)
         for forbidden in ("raw streams", "routine progress", "approval decisions"):
             self.assertIn(forbidden, content)
 
     def test_continuation_is_fact_driven(self):
         content = SKILL.read_text()
         self.assertIn("`verified-available` lets the Agent read Deliver", content)
-        self.assertIn("An `implementation` finding", content)
-        self.assertIn("A `contract` finding", content)
+        self.assertIn("`extension-required` lets the Agent read Orch", content)
+        self.assertIn("`rejected` is terminal", content)
         self.assertIn("`blocked` is terminal", content)
 
-    def test_rework_reconciles_existing_states(self):
+    def test_verify_synthesizes_instead_of_repeating_review(self):
         content = SKILL.read_text()
-        self.assertIn("affected Jobs and Package execution also carry `rework-required`", content)
-        self.assertIn("Package planning carries `rework-required`", content)
+        self.assertIn("Synthesize every Job conclusion", content)
+        self.assertIn("repeat Job Review", content)
+        self.assertIn("Reuse current valid evidence", content)
+        self.assertIn("minimum missing PAK-level check", content)
+
+    def test_extension_is_exactly_once_and_one_job(self):
+        skill = SKILL.read_text()
+        contract = CONTRACT.read_text()
+        self.assertIn("exactly one appended Job", skill)
+        self.assertIn("must not return `extension-required` again", skill)
+        self.assertIn('"extensionUsed": true', contract)
+        self.assertIn("one complete extension specification", contract)
+
+    def test_verify_does_not_rework_completed_jobs(self):
+        content = SKILL.read_text()
+        self.assertIn("does not implement, revise contracts, repeat Job Review", content)
+        self.assertIn("or reopen or rewrite completed Job states", content)
+        self.assertIn("rejects the execution chain", content)
 
 
 if __name__ == "__main__":

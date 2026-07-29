@@ -305,16 +305,16 @@ emit_workflow() {
   if [ "$workflow_phase" = automation ]; then
     question_id="workflow.automation"
     if [ "$locale" = zh-CN ] || [ "$locale" = zh ]; then
-      prompt="请选择任务流程的自动化程度："; labels='逐项审批（每个 Job Review 结果及最终 PAK Verify 结果都需要审批）|仅最终审批（自动推进 Job Review，只在 Deliver 前审批最终 PAK Verify 结果，推荐）|全自动（自动推进 Job Review、PAK Verify 和 Deliver）'
+      prompt="请选择任务流程的自动化程度："; labels='逐项审批（每个 Job 执行结论、实际发生的 Review 结果及最终 PAK Verify 结果都需要审批）|仅最终审批（自动推进 Job 与实际需要的 Review，只在 Deliver 前审批最终 PAK Verify 结果，推荐）|全自动（自动推进 Job、实际需要的 Review、PAK Verify 和 Deliver）'
     else
-      prompt="Choose how automatically the task workflow should advance:"; labels='Approve each step (approve every Job Review result and the final PAK Verify result)|Final approval only (advance through Job Review automatically and approve the final PAK Verify result before Deliver; recommended)|Full auto (advance through Job Review, PAK Verify, and Deliver automatically)'
+      prompt="Choose how automatically the task workflow should advance:"; labels='Approve each step (approve every Job conclusion, any actual Review result, and the final PAK Verify result)|Final approval only (advance Jobs and required Reviews automatically, then approve the final PAK Verify result before Deliver; recommended)|Full auto (advance Jobs, required Reviews, PAK Verify, and Deliver automatically)'
     fi
   else
     question_id="workflow.action-preference"
     if [ "$locale" = zh-CN ] || [ "$locale" = zh ]; then
-      prompt="请选择你偏好的任务处理方式："; labels='优先创建 Package（除机械、琐碎修改外，所有行动都创建 Package）|平衡模式（多步骤、跨模块、边界不清、委派或有显著风险时创建 Package，推荐）|优先直接执行（明确且可控时直接执行；无法可靠控制范围、风险或交付质量时仍创建 Package）'
+      prompt="请选择你偏好的任务处理方式："; labels='优先完整编制（存在有独立目标、验收或审查价值的拆分单元时优先完整编制）|平衡模式（多个可独立验收单元、显著依赖风险、委派或交接时完整编制，推荐）|优先直接执行（默认极简执行；仅在完整编制具有明确拆分、审查或风险控制价值时升级）'
     else
-      prompt="Choose your preferred way to handle tasks:"; labels='Package first (create a Package for every action except mechanical, trivial changes)|Balanced (create a Package for multi-step, cross-module, unclear, delegated, or meaningfully risky work; recommended)|Direct first (act directly on clear, controlled work, but still create a Package when scope, risk, or delivery quality cannot be controlled reliably)'
+      prompt="Choose your preferred way to handle tasks:"; labels='Package first (fully plan work when decomposition units have independent goals, acceptance, or Review value)|Balanced (fully plan independently acceptable units, material dependency risk, delegation, or handoff; recommended)|Direct first (use minimal execution by default; upgrade only for demonstrable decomposition, Review, or risk-control value)'
     fi
   fi
   old_ifs=$IFS; IFS='|'; set -- $labels; IFS=$old_ifs
@@ -435,28 +435,28 @@ commit_configuration() {
   executor_label="$(read_value executor-label)"; reviewer_label="$(read_value reviewer-label)"
   if [ "$locale" = zh-CN ] || [ "$locale" = zh ]; then
     case "$automation_mode" in
-      job-approval) automation_label='逐项审批（每个 Job Review 结果及最终 PAK Verify 结果都需要审批）' ;;
-      package-approval) automation_label='仅最终审批（自动推进 Job Review，只在 Deliver 前审批最终 PAK Verify 结果，推荐）' ;;
-      full-auto) automation_label='全自动（自动推进 Job Review、PAK Verify 和 Deliver）' ;;
+      job-approval) automation_label='逐项审批（每个 Job 执行结论、实际发生的 Review 结果及最终 PAK Verify 结果都需要审批）' ;;
+      package-approval) automation_label='仅最终审批（自动推进 Job 与实际需要的 Review，只在 Deliver 前审批最终 PAK Verify 结果，推荐）' ;;
+      full-auto) automation_label='全自动（自动推进 Job、实际需要的 Review、PAK Verify 和 Deliver）' ;;
     esac
     case "$action_preference" in
-      package-first) action_label='优先创建 Package（除机械、琐碎修改外，所有行动都创建 Package）' ;;
-      balanced) action_label='平衡模式（多步骤、跨模块、边界不清、委派或有显著风险时创建 Package，推荐）' ;;
-      direct-first) action_label='优先直接执行（明确且可控时直接执行；无法可靠控制范围、风险或交付质量时仍创建 Package）' ;;
+      package-first) action_label='优先完整编制（存在有独立目标、验收或审查价值的拆分单元时优先完整编制）' ;;
+      balanced) action_label='平衡模式（多个可独立验收单元、显著依赖风险、委派或交接时完整编制，推荐）' ;;
+      direct-first) action_label='优先直接执行（默认极简执行；仅在完整编制具有明确拆分、审查或风险控制价值时升级）' ;;
     esac
     line1="协作执行 Agent CLI：$executor_label"; line2="独立审查 Agent CLI：$reviewer_label"
     line3="任务流程自动化程度：$automation_label"; line4="任务处理方式：$action_label"
     if [ "$mode" = initialize ]; then completion_message='🎉 EngiFoundry 初始化完成。'; else completion_message='EngiFoundry 配置修改完成。'; fi
   else
     case "$automation_mode" in
-      job-approval) automation_label='Approve each step (approve every Job Review result and the final PAK Verify result)' ;;
-      package-approval) automation_label='Final approval only (advance through Job Review automatically and approve the final PAK Verify result before Deliver; recommended)' ;;
-      full-auto) automation_label='Full auto (advance through Job Review, PAK Verify, and Deliver automatically)' ;;
+      job-approval) automation_label='Approve each step (approve every Job conclusion, any actual Review result, and the final PAK Verify result)' ;;
+      package-approval) automation_label='Final approval only (advance Jobs and required Reviews automatically, then approve the final PAK Verify result before Deliver; recommended)' ;;
+      full-auto) automation_label='Full auto (advance Jobs, required Reviews, PAK Verify, and Deliver automatically)' ;;
     esac
     case "$action_preference" in
-      package-first) action_label='Package first (create a Package for every action except mechanical, trivial changes)' ;;
-      balanced) action_label='Balanced (create a Package for multi-step, cross-module, unclear, delegated, or meaningfully risky work; recommended)' ;;
-      direct-first) action_label='Direct first (act directly on clear, controlled work, but still create a Package when scope, risk, or delivery quality cannot be controlled reliably)' ;;
+      package-first) action_label='Package first (fully plan work when decomposition units have independent goals, acceptance, or Review value)' ;;
+      balanced) action_label='Balanced (fully plan independently acceptable units, material dependency risk, delegation, or handoff; recommended)' ;;
+      direct-first) action_label='Direct first (use minimal execution by default; upgrade only for demonstrable decomposition, Review, or risk-control value)' ;;
     esac
     line1="Execution Agent CLI: $executor_label"; line2="Independent Review Agent CLI: $reviewer_label"
     line3="Workflow automation: $automation_label"; line4="Task handling: $action_label"

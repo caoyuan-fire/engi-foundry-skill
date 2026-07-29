@@ -8,9 +8,11 @@
 <artifact-root>/reviews/general/REVIEW-001.json
 ```
 
-Allocate `REVIEW-*` monotonically within the subject directory. Every attempt is immutable, including rework and blocked attempts.
+Allocate `REVIEW-*` monotonically within the subject directory. Every attempt is immutable, including correction and blocked attempts. Attempt numbering is the automatic correction-round evidence and never resets for renamed or split findings.
 
-## Pass
+## Record Shape
+
+A concluded Review contains:
 
 ```json
 {
@@ -18,33 +20,18 @@ Allocate `REVIEW-*` monotonically within the subject directory. Every attempt is
   "reviewId": "REVIEW-001",
   "context": "clean",
   "subject": {
-    "kind": "planning",
-    "refs": [".engifoundry/packages/PHASE-001/PAK-001/package.config.json"]
-  },
-  "result": "pass",
-  "evidenceRefs": [".engifoundry/packages/PHASE-001/PAK-001/summary.md"]
-}
-```
-
-Subject kind is `planning`, `job`, or `artifact`. A pass record omits `findings` and `blocker`.
-
-## Rework
-
-```json
-{
-  "schemaVersion": 1,
-  "reviewId": "REVIEW-002",
-  "context": "clean",
-  "subject": {
     "kind": "job",
     "refs": [".engifoundry/packages/PHASE-001/PAK-001/jobs/JOB-001/job.config.json"]
   },
   "result": "rework-required",
-  "evidenceRefs": ["src/example.ts", "test-results/unit.json"],
+  "evidenceRefs": ["test-results/unit.json"],
   "findings": [
     {
+      "findingId": "F-001",
       "kind": "subject",
-      "fact": "The changed behavior does not satisfy the recorded acceptance criterion.",
+      "blocking": true,
+      "fact": "The changed behavior violates the recorded acceptance criterion.",
+      "contractRefs": ["JOB-001:AC-001"],
       "evidenceRefs": ["test-results/unit.json"],
       "affectedRefs": ["src/example.ts"]
     }
@@ -52,35 +39,57 @@ Subject kind is `planning`, `job`, or `artifact`. A pass record omits `findings`
 }
 ```
 
-Finding kind is `subject` or `contract`. State an observed defect, not a solution. Include only relevant evidence and affected references.
+Rules:
 
-## Blocked
+- Subject kind is `planning`, `job`, or `artifact`.
+- Finding kind is `subject` or `contract`.
+- `findingId` is stable across correction attempts for the same fact.
+- `blocking: true` requires `contractRefs` and evidence of a blocking condition defined by Review.
+- `blocking: false` records a factual advisory and may omit `contractRefs` when it does not affect a requirement.
+- `rework-required` contains at least one unresolved blocking finding.
+- `pass` contains no unresolved blocking finding and may retain non-blocking findings.
+- State facts follow blocking findings; non-blocking findings never create `rework-required`.
 
-For `blocked`, omit `findings` and add:
+A pass with a retained advisory therefore uses the same result:
 
 ```json
 {
-  "blocker": {
-    "fact": "The required encrypted subject cannot be read with the available credentials.",
-    "unavailableRequirement": "Inspect the complete subject.",
-    "alternativeEvidenceAttempted": []
-  }
+  "schemaVersion": 1,
+  "reviewId": "REVIEW-002",
+  "context": "clean",
+  "subject": {"kind": "job", "refs": ["JOB-001/job.config.json"]},
+  "result": "pass",
+  "evidenceRefs": ["test-results/unit.json"],
+  "findings": [
+    {
+      "findingId": "F-002",
+      "kind": "subject",
+      "blocking": false,
+      "fact": "A local helper name could be clearer.",
+      "evidenceRefs": ["src/example.ts"],
+      "affectedRefs": ["src/example.ts"]
+    }
+  ]
 }
 ```
+
+## Blocked
+
+For `blocked`, omit `findings` and add one `blocker` with the objective fact, unavailable Review requirement, and alternative evidence attempted.
 
 ## State Meanings
 
 | Subject fact | Recorded state |
 | --- | --- |
-| Current planning has a clean-context pass and no newer invalidating evidence. | `planning.status: ready` with the pass `planning.reviewRef`. |
-| Current planning has an unresolved Review or downstream contract finding. | `planning.status: rework-required` with the relevant evidence retained. |
-| Job output exists and awaits Review. | Job `pending-review` without a current pass record. |
-| Job Review passed but Exec completion or approval facts are not yet recorded. | Job `pending-review` with the pass `reviewRef`. |
-| Current Job output or contract has an unresolved finding. | Job `rework-required` with the finding `reviewRef`. |
-| Review itself cannot reach a conclusion because of an objective unavailable requirement. | The applicable subject is `blocked` with the blocker evidence. |
+| Current planning has a clean-context pass and no newer blocking evidence. | `planning.status: ready` with the pass `planning.reviewRef`. |
+| Current planning has an unresolved blocking finding. | `planning.status: rework-required` with its Review reference. |
+| Job output requires Review and awaits a conclusion. | Job `pending-review` without a current pass record. |
+| Required Job Review passed but approval or final recording remains. | Job `pending-review` with the pass `reviewRef`. |
+| Current Job has an unresolved blocking finding. | Job `rework-required` with its Review reference. |
+| Review itself cannot conclude because of an objective unavailable requirement. | The subject is `blocked` with blocker evidence. |
 | A durable subject has no EngiFoundry control state. | Only the immutable Review record is required. |
 
-The subject state and `reviewRef` must describe the same current evidence before the Reviewer Agent finishes.
+The subject state and `reviewRef` describe the same current blocking evidence before the Reviewer finishes.
 
 ## Forbidden Content
 

@@ -138,16 +138,17 @@ class ConfiguratorScriptsTests(unittest.TestCase):
             self.assertEqual(state["question"]["id"], "workflow.automation")
             automation_labels = [option["label"] for option in state["question"]["options"]]
             self.assertTrue(all("（" in label and "）" in label for label in automation_labels))
-            self.assertIn("Job Review", automation_labels[0])
+            self.assertIn("Job 执行结论", automation_labels[0])
+            self.assertIn("实际发生的 Review", automation_labels[0])
             self.assertIn("推荐", automation_labels[1])
             self.assertIn("Deliver", automation_labels[2])
             state = self.run_configure(project, "answer", "--user-input", "2", env=env)
             self.assertEqual(state["question"]["id"], "workflow.action-preference")
             action_labels = [option["label"] for option in state["question"]["options"]]
             self.assertTrue(all("（" in label and "）" in label for label in action_labels))
-            self.assertIn("机械、琐碎修改", action_labels[0])
-            self.assertIn("跨模块", action_labels[1])
-            self.assertIn("交付质量", action_labels[2])
+            self.assertIn("独立目标、验收或审查价值", action_labels[0])
+            self.assertIn("可独立验收单元", action_labels[1])
+            self.assertIn("明确拆分、审查或风险控制价值", action_labels[2])
             state = self.run_configure(project, "answer", "--user-input", "2", env=env)
             self.assertEqual(state["status"], "complete")
             self.assertEqual(state["mode"], "initialize")
@@ -271,7 +272,8 @@ class ConfiguratorScriptsTests(unittest.TestCase):
                     "-Action", "status", "-ProjectRoot", str(project),
                     "-CurrentCli", "codex", "-Locale", "zh-CN",
                 ],
-                text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                text=True, encoding="utf-8",
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             )
             self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
             value = json.loads(result.stdout)

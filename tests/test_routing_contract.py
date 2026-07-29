@@ -44,6 +44,14 @@ class RoutingContractTests(unittest.TestCase):
         ):
             self.assertIn(value, content)
 
+    def test_execution_mode_is_explicit_and_migration_is_not_routed(self):
+        content = ROUTER.read_text()
+        self.assertIn("`executionMode`", content)
+        self.assertIn("`direct`, `package`, or `migration`", content)
+        self.assertIn("never inferred from record structure", content)
+        self.assertIn("Migration PAKs are historical", content)
+        self.assertIn("Minimal PAK direct action", content)
+
     def test_destinations_are_declared_not_prescribed(self):
         content = ROUTER.read_text()
         self.assertIn("Possible next contracts", content)
@@ -68,8 +76,9 @@ class RoutingContractTests(unittest.TestCase):
     def test_group_rules_cover_direct_work(self):
         content = ROUTER.read_text()
         self.assertIn("including a `direct` classification", content)
-        for rule in ("test-first", "reproduced evidence", "fresh context", "fresh task-appropriate verification"):
+        for rule in ("test-first", "reproduced evidence", "Review in fresh context", "fresh task-appropriate verification"):
             self.assertIn(rule, content)
+        self.assertIn("only when the applicable contract explicitly requires it", content)
 
     def test_group_rules_do_not_declare_superpowers_integration(self):
         content = ROUTER.read_text()

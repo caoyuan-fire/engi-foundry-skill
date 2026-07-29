@@ -39,7 +39,7 @@ class ExecContractTests(unittest.TestCase):
     def test_job_approval_is_durable_and_rejectable(self):
         skill = SKILL.read_text()
         contract = CONTRACT.read_text()
-        self.assertIn("`approval-pending`: current Review passed", skill)
+        self.assertIn("`approval-pending`: current execution evidence and any required Review passed", skill)
         self.assertIn("User approval supplies the missing completion fact", skill)
         self.assertIn("recorded in `reworkFacts`", skill)
         self.assertIn("| `approval-pending` |", contract)
@@ -50,12 +50,21 @@ class ExecContractTests(unittest.TestCase):
         self.assertIn("`jobs-completed` is the fact that lets the Agent read Verify", content)
         self.assertNotIn("loaded for this turn", content)
 
-    def test_rework_uses_existing_state_meanings(self):
+    def test_rework_has_a_hard_upstream_invalidation_floor(self):
         skill = SKILL.read_text()
         contract = CONTRACT.read_text()
-        self.assertIn("affected Jobs; those Jobs are `rework-required`", skill)
-        self.assertIn("Package planning is `rework-required`", skill)
-        self.assertIn("no separate reopen state exists", contract)
+        self.assertIn("dependency alone never invalidates", skill)
+        self.assertIn("violated its own contract", skill)
+        self.assertIn("causal evidence", skill)
+        self.assertIn("no separate reopen state", contract)
+
+    def test_review_is_dynamic_but_clean_context_stays_required(self):
+        skill = SKILL.read_text()
+        contract = CONTRACT.read_text()
+        self.assertIn("`reviewRequired`", skill)
+        self.assertIn("genuinely fresh Reviewer", skill)
+        self.assertIn('"reviewRequired": true', contract)
+        self.assertIn("A Job with `reviewRequired: false`", contract)
 
     def test_executor_has_minimum_invocation_and_liveness_rules(self):
         content = SKILL.read_text()

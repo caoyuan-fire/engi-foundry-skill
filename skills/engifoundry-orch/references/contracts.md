@@ -5,32 +5,26 @@
 ```text
 <package-root>/
 |-- phase.index.json
-|-- ROADMAP.md                         # only when a cross-Phase roadmap exists
 `-- PHASE-001/
     |-- phase.config.json
-    |-- ROADMAP.md                     # only when Phase planning exists
     `-- PAK-001/
-        |-- summary.md
         |-- package.config.json
+        |-- summary.md                    # package mode only
         `-- jobs/
             `-- JOB-001/
                 |-- job.md
-                `-- job.config.json
+                `-- job.config.json       # package mode only
 ```
+
+Roadmaps at package root or Phase level remain optional and exist only when meaningful planning facts require them.
 
 ## Level Responsibilities
 
 | Level | Semantic | Responsibility | Quality Gate |
 | --- | --- | --- | --- |
-| `PHASE-*` | Engineering period, implementation stage, or milestone | Groups the task goals scheduled for the same period and carries their roadmap context. It is not a task goal. | Phase status and roadmap alignment. |
-| `PAK-*` | One complete task goal within a Phase | Defines goal scope, acceptance criteria, required artifacts, Jobs, and closeout requirements. Multiple independent goals require multiple PAKs. | Package Review before execution; formal Verify after all Jobs complete. |
-| `JOB-*` | One ordered implementation step within a PAK | Defines a bounded part of the PAK goal under dependencies, allowed areas, stop conditions, and required outputs. It is not an independent task goal or delivery. | Clean-context Review after execution. |
-
-## Roadmaps
-
-`<package-root>/ROADMAP.md` holds direction spanning multiple engineering periods. `<package-root>/<phase-id>/ROADMAP.md` holds planning limited to that period. Create either only when meaningful roadmap facts exist; absence is valid.
-
-The Agent reads the most specific applicable Roadmap before planning and updates it when accepted direction, period boundaries, sequencing, or dependencies change. Markdown provides planning context and never overrides JSON control facts. A Phase is `closed` only when its Package commitments are completed, discarded, or explicitly moved and no unresolved Phase roadmap commitment remains.
+| `PHASE-*` | Engineering period, stage, or milestone | Groups goals scheduled for one meaningful period. | Phase status and roadmap alignment. |
+| `PAK-*` | One complete task goal | Always records execution identity; direct is minimal and package is fully planned. | Explicit `executionMode`; only package uses Planning Review and Verify. |
+| `JOB-*` | One bounded action | Direct has one concise goal; package records dependencies, scope, acceptance, and outputs. | Package Job uses explicit `reviewRequired`; direct has no Job Review. |
 
 ## Identifiers
 
@@ -39,103 +33,100 @@ The Agent reads the most specific applicable Roadmap before planning and updates
 - PAK within one Phase: `PAK-001`
 - Job within one PAK: `JOB-001`
 
-Allocate from the highest existing identifier plus one regardless of status. Never reuse discarded, blocked, closed, or invalidated identifiers.
+Allocate from the highest existing identifier plus one regardless of status. Never reuse identifiers.
 
-## Phase Index
+## Execution Mode
 
-```json
-{
-  "schemaVersion": 1,
-  "mainlineOrder": ["PHASE-001"],
-  "phases": {
-    "PHASE-001": {
-      "kind": "mainline",
-      "status": "available",
-      "basePhaseId": null
-    }
-  },
-  "latestAvailablePhase": "PHASE-001",
-  "latestClosedPhase": null,
-  "nextMainlinePhaseId": "PHASE-002"
-}
-```
+Every current PAK requires `executionMode: direct|package|migration`. The declaration alone selects its contract; structure never selects mode.
 
-Phase status is `available`, `blocked`, `closed`, or `invalidated`. Do not automatically reopen closed or invalidated Phases.
+- `direct` is a current minimal execution record.
+- `package` is a current fully planned execution contract.
+- `migration` is preserved historical content and receives no runtime Review, challenge, or routing.
+- A missing mode is accepted only with confirmed migration provenance and remains unchanged.
+- Migration preserves an existing explicit mode; if migration adds the field to an old record, it writes `migration`.
 
-## Phase Contract
+## Phase Contracts
+
+`phase.index.json` records ordered Phase identity and current status. `phase.config.json` records Phase identity, kind, optional base Phase, status, optional roadmap, and allocated PAK identifiers. Phase status is `available`, `blocked`, `closed`, or `invalidated`.
+
+## State Meanings
+
+Direct and package state meanings are defined with their mode-specific contracts below. Migration records retain historical meanings without current reinterpretation.
+
+## Direct PAK
 
 ```json
 {
-  "schemaVersion": 1,
-  "phaseId": "PHASE-001",
-  "kind": "mainline",
-  "basePhaseId": null,
-  "status": "available",
-  "statusReason": null,
-  "roadmap": null,
-  "packages": ["PAK-001"]
-}
-```
-
-## PAK Contract
-
-```json
-{
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "phaseId": "PHASE-001",
   "packageId": "PAK-001",
-  "title": "Task goal",
-  "planning": {
-    "status": "draft",
-    "reviewRef": null
-  },
-  "execution": {
-    "status": "not-started",
-    "verificationRef": null,
-    "deliveryRef": null
-  },
+  "executionMode": "direct",
+  "execution": {"status": "in-progress"},
   "jobs": [
     {
       "jobId": "JOB-001",
-      "dependsOn": []
+      "status": "in-progress",
+      "goalRef": "jobs/JOB-001/job.md",
+      "evidenceRefs": []
     }
-  ],
+  ]
+}
+```
+
+Direct status is `in-progress`, `completed`, or factual `blocked`. It has exactly one concise `job.md`. Missing package-only fields are valid and never trigger Planning Review, Exec delegation, Verify, or Deliver. The controlling Agent updates this one current record rather than writing an execution transcript.
+
+## Package PAK
+
+```json
+{
+  "schemaVersion": 2,
+  "phaseId": "PHASE-001",
+  "packageId": "PAK-001",
+  "executionMode": "package",
+  "title": "Task goal",
+  "planning": {"status": "draft", "reviewRef": null},
+  "execution": {
+    "status": "not-started",
+    "verificationRef": null,
+    "deliveryRef": null,
+    "extensionRef": null,
+    "extensionJobId": null
+  },
+  "jobs": [{"jobId": "JOB-001", "dependsOn": []}],
   "acceptanceCriteria": [],
   "requiredArtifacts": [],
   "closeoutRequirements": []
 }
 ```
 
-## State Meanings
-
 Planning status meanings:
 
 | Status | Current fact |
 | --- | --- |
 | `draft` | Planning content is incomplete and not executable. |
-| `pending-review` | Complete planning content exists, but no current clean-context Review conclusion is recorded. |
-| `ready` | Every Job contract exists and is consistent, a current clean-context Review passed, and no newer fact invalidates the contract. |
-| `rework-required` | Review, Verify, Deliver, or user evidence shows that current planning facts are inconsistent or changed. |
+| `pending-review` | Complete planning exists without a current clean-context conclusion. |
+| `ready` | Job contracts and dependency obligations are consistent and current Planning Review passed. |
+| `rework-required` | A current blocking planning finding remains. |
 | `blocked` | An objective fact prevents usable planning or its required Review. |
 | `discarded` | The PAK is intentionally not executable and its identifier remains allocated. |
 
-`planning.reviewRef` points to the latest planning Review. A later downstream finding may make `ready` inaccurate without changing the historical Review record.
+`planning.reviewRef` points to the latest Planning Review. Non-blocking findings do not prevent `ready`. Execution begins as `not-started`; later meanings belong to Exec, Verify, and Deliver.
 
-Execution status begins as `not-started`; its later meanings are defined by Exec, Verify, and Deliver contracts.
-
-## Job Contract
+## Package Job
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "phaseId": "PHASE-001",
   "packageId": "PAK-001",
   "jobId": "JOB-001",
   "status": "planned",
   "reviewRef": null,
+  "reviewRequired": false,
   "reworkFacts": [],
   "type": "delegable",
   "dependsOn": [],
+  "extensionRef": null,
   "allowedAreas": [],
   "forbiddenAreas": [],
   "stopConditions": [],
@@ -145,18 +136,16 @@ Execution status begins as `not-started`; its later meanings are defined by Exec
 }
 ```
 
-Job type is `delegable`, `primary-control-only`, `review-only`, or `blocked`. PAK and Job contracts contain task facts only; they do not contain Executor, model, isolation, discipline, or runtime invocation policy.
-
-`reviewRef` points to the latest clean-context Job Review. User rejection under `job-approval` appends an `implementation` or `contract` fact to `reworkFacts`; new Job contracts initialize both fields, and contract facts are planning input during revision.
+Job type is `delegable`, `primary-control-only`, `review-only`, or `blocked`. `reviewRequired` is authoritative. When false, `reviewRequirements` is empty; when true, it records contract-specific Review duties. Execution may change false to true only for triggers in Exec. Contracts contain task facts, not Executor or model policy.
 
 ## Human Files
 
-`summary.md` explains background, goal, scope, non-goals, current and target state, Job overview, risks, acceptance criteria, and closeout requirements.
-
-`job.md` explains background, step outcome, scope, non-goals, business meaning, risks, acceptance criteria, and implementation notes.
-
-Markdown never overrides JSON control fields.
+`summary.md` explains package background, goal, scope, non-goals, current and target state, Job overview, dependency and compatibility duties, risks, acceptance, and closeout. `job.md` explains one bounded outcome and its needed context. Markdown never overrides JSON control fields.
 
 ## Review Facts
 
-A Reviewer Agent records `pass`, `rework-required`, or factual `blocked` in clean context. The planning state and `planning.reviewRef` must describe that evidence together with any newer downstream finding. Review findings are evidence, not Jobs.
+Planning Review simulates the complete Job sequence, interfaces, compatibility duties, shared areas, and evidence coverage. A Reviewer records `pass`, `rework-required`, or factual `blocked` in clean context. Only blocking findings affect planning or Job completion; non-blocking findings remain evidence for Verify.
+
+## Verification Extension
+
+A package records at most one Verify extension. Orch appends exactly one next monotonic Job with `extensionRef`, records it as `execution.extensionRef` and `execution.extensionJobId`, and preserves completed Jobs. Review covers only the appended contract and dependency effect. A non-null extension reference forbids another append.
