@@ -26,6 +26,16 @@ class RoutingContractTests(unittest.TestCase):
         self.assertIn("`jobs-completed` is the fact", execution)
         self.assertNotIn("routed flow", orch + execution)
 
+    def test_unsafe_contract_change_pauses_for_authorization(self):
+        router = ROUTER.read_text()
+        orch = ORCH.read_text()
+        self.assertIn("safe continuation requires a contract, design, scope, or authority decision", router)
+        self.assertIn("Pause for the user decision", router)
+        self.assertIn("after authorization", router)
+        self.assertIn("## Blocked Contract Revision", orch)
+        self.assertIn("prepare the complete minimum revision proposal without changing the current contracts", orch)
+        self.assertIn("After authorization, revise only the affected contracts", orch)
+
     def test_destinations_can_be_loaded_when_selected(self):
         content = "\n".join(path.read_text() for path in (ORCH, EXEC, VERIFY, DELIVER))
         self.assertNotIn("loaded for this turn", content)
@@ -79,6 +89,17 @@ class RoutingContractTests(unittest.TestCase):
         for rule in ("test-first", "reproduced evidence", "Review in fresh context", "fresh task-appropriate verification"):
             self.assertIn(rule, content)
         self.assertIn("only when the applicable contract explicitly requires it", content)
+
+    def test_contract_is_the_global_continuation_standard(self):
+        content = ROUTER.read_text()
+        self.assertIn("current authorized contract is the controlling standard", content)
+        self.assertIn("observed reality can still be reconciled", content)
+        self.assertIn("objective evidence that reconciliation is impossible", content)
+        self.assertIn("explicitly required by the contract is currently unavailable", content)
+        self.assertIn("absence of an immediately known solution never establishes an interruption", content)
+        self.assertIn("Quality improvement remains a Review goal", content)
+        self.assertIn("recorded operating assumptions", content)
+        self.assertIn("scenarios outside those boundaries cannot become blocking", content)
 
     def test_group_rules_do_not_declare_superpowers_integration(self):
         content = ROUTER.read_text()

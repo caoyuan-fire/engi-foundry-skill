@@ -8,7 +8,7 @@
 <artifact-root>/reviews/general/REVIEW-001.json
 ```
 
-Allocate `REVIEW-*` monotonically within the subject directory. Every attempt is immutable, including correction and blocked attempts. Attempt numbering is the automatic correction-round evidence and never resets for renamed or split findings.
+Allocate `REVIEW-*` monotonically within the subject directory. Every attempt is immutable, including correction and blocked attempts. Identifiers record order only; they never determine whether correction continues.
 
 ## Record Shape
 
@@ -44,10 +44,10 @@ Rules:
 - Subject kind is `planning`, `job`, or `artifact`.
 - Finding kind is `subject` or `contract`.
 - `findingId` is stable across correction attempts for the same fact.
-- `blocking: true` requires `contractRefs` and evidence of a blocking condition defined by Review.
+- `blocking: true` requires `contractRefs` and evidence of a blocking condition defined by Review. A material-risk finding also identifies the recorded operating assumption and evidence that the risk is reachable within it, or evidence that the assumption is false.
 - `blocking: false` records a factual advisory and may omit `contractRefs` when it does not affect a requirement.
-- `rework-required` contains at least one unresolved blocking finding.
-- `pass` contains no unresolved blocking finding and may retain non-blocking findings.
+- `rework-required` contains at least one unresolved blocking finding that is correctable within the current authorized contract.
+- `pass` means contract acceptance and required baseline checks are satisfied with no unresolved reachable material risk; it may retain non-blocking quality findings.
 - State facts follow blocking findings; non-blocking findings never create `rework-required`.
 
 A pass with a retained advisory therefore uses the same result:
@@ -75,17 +75,19 @@ A pass with a retained advisory therefore uses the same result:
 
 ## Blocked
 
-For `blocked`, omit `findings` and add one `blocker` with the objective fact, unavailable Review requirement, and alternative evidence attempted.
+For `blocked`, omit `findings` and add one `blocker`. Record the objective fact and evidence, the unavailable Review requirement or unsafe contract conflict, why no safe correction fits the current authorized contract, and the exact user decision required when contract, design, scope, or authority must change. For Review unavailability, record the alternative evidence attempted.
 
 ## State Meanings
 
 | Subject fact | Recorded state |
 | --- | --- |
 | Current planning has a clean-context pass and no newer blocking evidence. | `planning.status: ready` with the pass `planning.reviewRef`. |
-| Current planning has an unresolved blocking finding. | `planning.status: rework-required` with its Review reference. |
+| Current planning has an unresolved blocking finding correctable within its authorized contract. | `planning.status: rework-required` with its Review reference. |
+| Safe planning requires a user-authorized contract, design, scope, or authority change. | `planning.status: blocked` with blocker evidence. |
 | Job output requires Review and awaits a conclusion. | Job `pending-review` without a current pass record. |
 | Required Job Review passed but approval or final recording remains. | Job `pending-review` with the pass `reviewRef`. |
-| Current Job has an unresolved blocking finding. | Job `rework-required` with its Review reference. |
+| Current Job has an unresolved blocking finding correctable within its authorized contract. | Job `rework-required` with its Review reference. |
+| Safe Job correction requires a user-authorized contract, design, scope, or authority change. | Job `blocked` with blocker evidence. |
 | Review itself cannot conclude because of an objective unavailable requirement. | The subject is `blocked` with blocker evidence. |
 | A durable subject has no EngiFoundry control state. | Only the immutable Review record is required. |
 

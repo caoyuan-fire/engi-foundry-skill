@@ -28,29 +28,29 @@ Inspect applicable contract and material-risk concerns:
 - record and reference consistency;
 - material security, data, compatibility, destructive, or delivery risk.
 
-Review evaluates the recorded contract, required project checks such as configured lint, and the material-risk floor. It does not enlarge the goal, require a preferred implementation, or block on style, optional refactoring, unrequested enhancement, unsupported speculation, or unrelated pre-existing defects.
+Review pursues higher quality within the recorded operating assumptions, required project checks such as configured lint, and the material-risk floor. It may record and encourage bounded quality refinements, but they remain non-blocking unless they meet the blocking threshold below. Review does not enlarge the goal, require a preferred implementation, or block on style, optional refactoring, unrequested enhancement, unsupported speculation, or unrelated pre-existing defects.
 
-Every finding states `blocking`. A blocking finding requires evidence of an acceptance or scope breach, failed required check, missing required output, reproducible regression, dependency incompatibility, or material risk. Other findings are non-blocking. Order findings by impact and tie blocking findings to `contractRefs` and evidence.
+Every finding states `blocking`. A blocking finding requires evidence of an acceptance or scope breach, failed required baseline check, missing required output, regression or dependency incompatibility reachable under the recorded operating assumptions, or material risk reachable inside that boundary. Other findings are non-blocking. A material risk is reachable only when evidence connects the actual implementation and declared operating boundary to material impact; generic possibility is insufficient. Scale, concurrency, threat, availability, or usage assumptions outside the recorded boundary cannot block unless evidence proves the recorded assumption false. Order findings by impact and tie blocking findings to `contractRefs` and evidence. `blocking: true` does not itself mean `blocked`; the in-contract correctability boundary below selects `rework-required` or `blocked`.
 
 The Reviewer Agent records exactly one conclusion:
 
-- `pass`: no unresolved blocking finding remains; non-blocking findings may remain recorded.
-- `rework-required`: at least one unresolved blocking finding exists.
-- `blocked`: an objective condition prevents Review itself from reaching a conclusion and no valid alternative evidence exists.
+- `pass`: contract acceptance and required baseline checks are satisfied and no unresolved reachable material risk remains; non-blocking quality findings may remain recorded.
+- `rework-required`: at least one unresolved blocking finding can be corrected within the current authorized contract, design, scope, and allowed areas.
+- `blocked`: an objective condition prevents Review from reaching a conclusion, or evidence proves that no safe correction can satisfy the current authorized contract without a user-authorized contract, design, scope, or authority change.
 
-A blocking missing output, failed required check, contract conflict, or insufficient required evidence is `rework-required`, not `blocked`. Never use `blocked` for uncertainty, difficulty, preference, or correctable work.
+A blocking missing output, failed required check, implementation defect, or insufficient required evidence is `rework-required` while it remains correctable within the current contract. A contract conflict is `blocked` only when evidence shows why no safe in-contract correction exists and identifies the exact user decision required. Without that proof, an unresolved blocking breach remains `rework-required` even when its correction is not yet known. Never use `blocked` for uncertainty, difficulty, preference, a correctable failure, or repeated failed attempts alone.
 
 ## Convergence
 
 The first Review establishes the blocking finding set. After correction, inspect the complete current subject for regression, but add a new blocking finding only when it was introduced by the correction or new evidence of a blocking contract breach became available. Other newly noticed issues are non-blocking.
 
-One subject receives at most two automatic rework rounds. If a blocking finding remains after the second correction Review, record the current `rework-required` conclusion and stop automatic retry. Renaming or splitting a finding does not reset this limit. A later explicit continuation uses the same recorded attempts rather than starting a new automatic cycle.
+Continue correction, investigation, and clean-context Review while observed reality can still be reconciled with the current contract through permitted work. Follow a stable, evidenced correction path immediately when one exists; keep investigating or debugging when one is not yet known. Conclude `pass` as soon as the blocking threshold is clear; no Review count or identifier limits correction. Non-blocking refinements may still be pursued within the current execution, but they never justify `rework-required` or another Review on their own. Each new Review requires an actual relevant change and fresh evidence. When the relevant subject has not changed, continue implementation or debugging rather than issuing another Review. Conclude `blocked` only from objective evidence that the contract cannot be reconciled or a contract-required input is unavailable.
 
 ## Record And State
 
 For every actual Review attempt, the Reviewer Agent writes one new immutable Review record and updates the subject's `reviewRef` when it has one. Never overwrite an earlier attempt.
 
-- Planning `ready` means the current planning subject has a clean-context pass and no newer invalidating fact. `rework-required` means a current finding remains. `blocked` means Review itself is factually unavailable.
+- Planning `ready` means the current planning subject has a clean-context pass and no newer invalidating fact. `rework-required` means a correctable current finding remains. `blocked` means Review is factually unavailable or safe planning requires a user-authorized contract decision.
 - Job `pending-review` with a pass `reviewRef` means Review is complete but Exec completion or approval facts are not yet recorded. `rework-required` and `blocked` carry the matching current Review evidence.
 - Other durable outputs use the immutable Review record without an invented control state.
 

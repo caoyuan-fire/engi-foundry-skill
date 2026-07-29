@@ -36,10 +36,14 @@ For `direct`, allocate one PAK and `JOB-001`, write the concise goal in `job.md`
 5. Before Review, simulate the Job sequence against its dependencies, outputs, shared areas, interfaces, versions, compatibility duties, and acceptance evidence. Set `reviewRequired` true only where scope or impact gives independent Review concrete value; keep it false for bounded work sufficiently controlled by required evidence. Record these facts in existing narrative and contract fields rather than inventing implementation detail.
 6. When the PAK and every Job are internally consistent, record `planning.status: pending-review`. A fresh Reviewer Agent reads `engifoundry-review`, examines the complete planning subject including dependency simulation and each Review decision, and records its conclusion.
 7. Planning is `ready` only while a current clean-context Review pass exists and no newer blocking fact invalidates the contract.
-8. Planning is `rework-required` only for an unresolved blocking Review finding. Correct cited facts under the convergence limits in Review; non-blocking findings do not delay readiness.
-9. Planning is `blocked` only while an objective fact prevents the Agent from producing or reviewing a usable contract.
+8. Planning is `rework-required` only for an unresolved blocking Review finding whose facts can still be reconciled with the user's authorized goal, design, scope, and authority through permitted planning work. Continue correction or investigation until the contract passes or objective evidence establishes `blocked`; non-blocking findings do not delay readiness.
+9. Planning is `blocked` while an objective fact prevents a usable Review conclusion or safe planning requires a user decision that changes the authorized goal, design, scope, or authority.
 
-`draft`, `pending-review`, and `rework-required` do not describe executable planning. Automatic correction stops at the Review limit; it does not continue until perfection.
+`draft`, `pending-review`, and `rework-required` do not describe executable planning. Correction requires an actual relevant change and fresh evidence, continues independently of Review count, and ends only with `ready` or factual `blocked`. Quality refinement remains welcome within planning, but only blocking facts defined by Review delay `ready`.
+
+## Blocked Contract Revision
+
+When Exec or Planning Review proves that safe continuation requires a contract, design, scope, or authority change, preserve the blocker evidence and prepare the complete minimum revision proposal without changing the current contracts. Pause for the user's decision. After authorization, revise only the affected contracts, obtain a fresh Planning Review, and resume Exec from the resulting recorded facts.
 
 ## Verification Extension
 

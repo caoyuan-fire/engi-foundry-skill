@@ -66,6 +66,24 @@ class ExecContractTests(unittest.TestCase):
         self.assertIn('"reviewRequired": true', contract)
         self.assertIn("A Job with `reviewRequired: false`", contract)
 
+    def test_rework_continuation_is_contract_driven(self):
+        skill = SKILL.read_text()
+        contract = CONTRACT.read_text()
+        self.assertIn("governed by contract satisfaction", skill)
+        self.assertIn("observed reality can still be reconciled", skill)
+        self.assertIn("Follow a stable, evidenced correction path immediately", skill)
+        self.assertIn("otherwise continue systematic debugging", skill)
+        self.assertIn("objective evidence meets the `blocked` threshold", skill)
+        self.assertIn("contract-required user or external fact is unavailable", skill)
+        self.assertIn("bounded changes within allowed areas", skill)
+        self.assertIn("has runnable verification", skill)
+        self.assertIn("reason to investigate, not to interrupt", skill)
+        self.assertIn("safe resolution requires a user-authorized contract", skill)
+        self.assertIn("Repeated failed corrections alone do not establish", skill)
+        self.assertIn("safe resolution requires a user-authorized contract", contract)
+        self.assertNotIn("Under `full-auto`", skill)
+        self.assertNotIn("two automatic rework rounds", skill + contract)
+
     def test_executor_has_minimum_invocation_and_liveness_rules(self):
         content = SKILL.read_text()
         self.assertIn("verified invocation", content)
@@ -81,6 +99,7 @@ class ExecContractTests(unittest.TestCase):
         self.assertIn("Evaluate `gate.executorUnavailable`", content)
         self.assertIn("ask whether the current controlling session may take over", content)
         self.assertIn("execution failure", content)
+        self.assertIn("A Review blocking finding is not `gate.executorUnavailable`", content)
 
 
 if __name__ == "__main__":

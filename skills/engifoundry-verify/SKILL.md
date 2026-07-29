@@ -19,12 +19,12 @@ Automation preferences do not affect verification evidence. That evidence is an 
 2. Map every PAK criterion to Job conclusions and current valid evidence.
 3. Synthesize every Job conclusion, blocking and non-blocking Review finding, accepted risk rationale, dependency obligation, required artifact, and closeout fact.
 4. Reuse current valid evidence. Run only the minimum missing PAK-level check when coverage is absent, contradictory, or invalidated, or when integration cannot be shown by Job evidence.
-5. Judge prior risk acceptance against the contract and material-risk floor, not a preferred implementation or newly expanded goal.
+5. Judge prior risk acceptance against the contract, its recorded operating assumptions, required baseline checks, and the material-risk floor. Expanded scale, concurrency, threat, availability, or usage scenarios apply only when evidence invalidates a recorded assumption or makes the risk reachable inside its boundary; a preferred implementation or newly expanded goal does not.
 6. Write one immutable verification record and attach it as `execution.verificationRef`.
 
 The completed verification record has exactly one result whose meaning matches the evidence:
 
-1. If every criterion is satisfied and remaining risks have sufficient non-blocking rationale, write `verified-available`.
+1. If every criterion and required baseline check is satisfied and remaining risks have sufficient non-blocking rationale under the recorded operating assumptions, write `verified-available`.
 2. If one complete, bounded addition can close every remaining contract or evidence gap, and no extension was used, write `extension-required` with one complete extension specification for exactly one appended Job.
 3. If a major evidenced contract breach makes the execution chain unacceptable, or the appended Job completed without closing its specified gap, write `rejected`.
 4. If a required conclusion cannot be reached because of an objective external condition and no valid alternative evidence exists, write `blocked`.

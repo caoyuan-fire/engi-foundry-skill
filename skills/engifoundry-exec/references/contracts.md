@@ -9,16 +9,16 @@
 | `pending-review` | `reviewRequired` is true and required output and fresh evidence exist, but Review has not concluded. A pass `reviewRef` means only approval or final recording remains. |
 | `approval-pending` | Current execution evidence and any required Review passed, but `job-approval` still lacks the user's decision. |
 | `completed` | Required outputs and evidence exist, required Review passed or `reviewRequired` is false, and configured approval is satisfied. |
-| `rework-required` | Current blocking Review, Deliver rejection, or user evidence shows that output or contract facts are unsatisfied. Verify never schedules Job rework. |
-| `blocked` | An objective condition prevents execution or Review and cannot be resolved or routed around. |
+| `rework-required` | Current blocking Review, Deliver rejection, or user evidence shows a correctable failure to satisfy the current authorized contract. Verify never schedules Job rework. |
+| `blocked` | An objective condition prevents execution or Review, or safe resolution requires a user-authorized contract, design, scope, or authority change. |
 
 | Package execution status | Current fact |
 | --- | --- |
 | `not-started` | No Job implementation has begun. |
 | `in-progress` | At least one Job is active or awaiting Review or approval. |
 | `jobs-completed` | Every Job currently satisfies `completed`; Package Verify has not established delivery acceptance. |
-| `rework-required` | Current evidence requires implementation or contract correction before all Jobs can again be complete. |
-| `blocked` | An objective execution condition remains unresolved. |
+| `rework-required` | Current evidence requires correction within the authorized contract before all Jobs can again be complete. |
+| `blocked` | An objective execution condition remains unresolved or safe continuation requires a user-authorized contract decision. |
 
 There is no separate reopen state. Dependency alone never changes an upstream completed Job. Newer evidence may change one only when a blocking finding cites that Job's own violated contract, invalidated evidence, causal fact, and why downstream correction is insufficient; older records remain preserved.
 

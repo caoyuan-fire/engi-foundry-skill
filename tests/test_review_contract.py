@@ -44,10 +44,14 @@ class ReviewContractTests(unittest.TestCase):
             self.assertIn(result, content)
 
     def test_blocked_has_a_factual_floor(self):
-        content = SKILL.read_text()
-        self.assertIn("condition prevents Review itself", content)
-        self.assertIn("is `rework-required`, not `blocked`", content)
-        self.assertIn("Never use `blocked` for uncertainty", content)
+        skill = SKILL.read_text()
+        contract = CONTRACT.read_text()
+        self.assertIn("no safe correction can satisfy the current authorized contract", skill)
+        self.assertIn("exact user decision required", skill)
+        self.assertIn("even when its correction is not yet known", skill)
+        self.assertIn("repeated failed attempts alone", skill)
+        self.assertIn("why no safe correction fits the current authorized contract", contract)
+        self.assertIn("For Review unavailability", contract)
 
     def test_only_blocking_findings_require_rework(self):
         skill = SKILL.read_text()
@@ -55,15 +59,39 @@ class ReviewContractTests(unittest.TestCase):
         self.assertIn("at least one unresolved blocking finding", skill)
         self.assertIn('"blocking": true', contract)
         self.assertIn('"blocking": false', contract)
-        self.assertIn("non-blocking findings", skill)
+        self.assertIn("non-blocking quality findings", skill)
         self.assertIn("contractRefs", contract)
+        self.assertIn("`blocking: true` does not itself mean `blocked`", skill)
 
-    def test_review_has_a_finite_convergence_rule(self):
-        content = SKILL.read_text()
-        self.assertIn("two automatic rework rounds", content)
-        self.assertIn("stop automatic retry", content)
-        self.assertIn("introduced by the correction", content)
-        self.assertIn("new evidence of a blocking contract breach", content)
+    def test_quality_review_stays_inside_the_operating_boundary(self):
+        skill = SKILL.read_text()
+        contract = CONTRACT.read_text()
+        self.assertIn("Review pursues higher quality", skill)
+        self.assertIn("configured lint", skill)
+        self.assertIn("bounded quality refinements", skill)
+        self.assertIn("reachable under the recorded operating assumptions", skill)
+        self.assertIn("generic possibility is insufficient", skill)
+        self.assertIn("assumptions outside the recorded boundary cannot block", skill)
+        self.assertIn("contract acceptance and required baseline checks are satisfied", skill)
+        self.assertIn("never justify `rework-required` or another Review on their own", skill)
+        self.assertIn("identifies the recorded operating assumption", contract)
+
+    def test_contract_satisfaction_controls_convergence(self):
+        skill = SKILL.read_text()
+        contract = CONTRACT.read_text()
+        self.assertIn("observed reality can still be reconciled", skill)
+        self.assertIn("stable, evidenced correction path immediately", skill)
+        self.assertIn("keep investigating or debugging when one is not yet known", skill)
+        self.assertIn("Conclude `pass` as soon as the blocking threshold is clear", skill)
+        self.assertIn("no Review count or identifier limits correction", skill)
+        self.assertIn("actual relevant change and fresh evidence", skill)
+        self.assertIn("objective evidence that the contract cannot be reconciled", skill)
+        self.assertIn("introduced by the correction", skill)
+        self.assertIn("new evidence of a blocking contract breach", skill)
+        self.assertIn("Identifiers record order only", contract)
+        self.assertNotIn("two automatic rework rounds", skill + contract)
+        self.assertNotIn("second correction Review", skill + contract)
+        self.assertNotIn("automatic correction-round evidence", skill + contract)
 
     def test_attempts_are_immutable_and_minimal(self):
         content = CONTRACT.read_text()

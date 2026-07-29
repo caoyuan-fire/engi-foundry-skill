@@ -10,4 +10,4 @@ A helper name could be clearer but behavior, required lint, and acceptance evide
 
 ## Later Attempt
 
-After correction, a newly noticed optional refactor is non-blocking. A regression introduced by the correction may be a new blocking finding. Neither case resets the two-round automatic limit.
+After correction, a newly noticed optional refactor is non-blocking. A regression introduced by the correction may be a new blocking finding.

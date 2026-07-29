@@ -17,6 +17,8 @@ Use only the single configured `executor`. It is usable only when its configured
 
 Evaluate `gate.executorUnavailable` before any fallback. A missing command, failed authentication, unavailable pinned model, or inability to start the verified invocation is objective unavailability. Stop the task and ask whether the current controlling session may take over. Proceed only after explicit approval; that approval applies to the current task and never rewrites project configuration. Do not silently substitute another CLI, model, or Agent. A started invocation that returns incorrect output, failing tests, or another work result is an execution failure and follows normal debugging or rework rules, not this Gate.
 
+A Review blocking finding is not `gate.executorUnavailable` and is not a factual `blocked` state while it remains correctable within the current authorized contract.
+
 ## Discipline
 
 Apply all four rules:
@@ -26,7 +28,9 @@ Apply all four rules:
 3. **Review:** Apply the Job's `reviewRequired`. When true, output and fresh evidence lead to `pending-review`, and a genuinely fresh Reviewer reads `engifoundry-review`. When false, required outputs and execution evidence can complete Review facts without an independent Review record. Scope expansion, failed required checks, shared-interface changes, or material security, data, compatibility, destructive, or delivery risk set `reviewRequired` to true before completion.
 4. **Verification before completion:** Produce fresh, task-appropriate execution evidence for Review. Failed checks are failed results. Do not claim a Job complete from Executor handback alone.
 
-Review correction follows the two automatic rework rounds and new-finding limits in Review. Rework never permits scope expansion, forbidden edits, skipped verification, or self-approval.
+Review correction is governed by contract satisfaction and the new-finding limits in Review, never by an attempt count. Continue bounded implementation, investigation, and fresh Review whenever observed reality can still be reconciled with the current contract through permitted work. Follow a stable, evidenced correction path immediately when one exists; otherwise continue systematic debugging. Pause only when objective evidence meets the `blocked` threshold, a contract-required user or external fact is unavailable, or the user explicitly bounds the work. Rework never permits scope expansion, forbidden edits, skipped verification, or self-approval.
+
+A stable correction path identifies bounded changes within allowed areas, addresses the cited contract fact, has runnable verification, and requires no unauthorized contract change. Its absence is a reason to investigate, not to interrupt.
 
 ## Completion
 
@@ -37,12 +41,14 @@ Before implementation begins, the Package and selected Job record `in-progress`.
 A Job is `completed` while its required outputs and evidence exist, any required Review is `pass`, and configured user approval exists. A skipped Review is valid only with `reviewRequired: false`. The other completion facts are:
 
 - `approval-pending`: current execution evidence and any required Review passed, but `job-approval` has no user decision.
-- `rework-required`: current blocking Review, Deliver rejection, or user evidence shows that Job output or its contract does not satisfy the required facts.
-- `blocked`: an objective condition prevents bounded execution or Review and cannot be resolved or routed around.
+- `rework-required`: current blocking Review, Deliver rejection, or user evidence shows a correctable failure to satisfy the current authorized contract.
+- `blocked`: an objective condition prevents bounded execution or Review, or safe resolution requires a user-authorized contract, design, scope, or authority change.
 
 Under `job-approval`, present the current Job execution conclusion and its Review result when Review occurred. User approval supplies the missing completion fact. An actionable implementation rejection is recorded in `reworkFacts`; a rejection that changes the contract also makes Package planning `rework-required`.
 
-A downstream finding affects its current Job by default; dependency alone never invalidates a completed upstream Job. Reopening an upstream Job requires a blocking finding proving that Job violated its own contract, the exact invalidated criterion and evidence, causal evidence, and why bounded downstream correction cannot resolve it. Reopen only the minimum evidenced set, and re-Review only changed Jobs; unchanged completion and evidence remain current. Non-blocking findings cannot reopen completion. A contract change reads Orch before implementation. A rejection without an actionable blocking fact leaves `approval-pending` and requires the reason.
+A downstream finding affects its current Job by default; dependency alone never invalidates a completed upstream Job. Reopening an upstream Job requires a blocking finding proving that Job violated its own contract, the exact invalidated criterion and evidence, causal evidence, and why bounded downstream correction cannot resolve it. Reopen only the minimum evidenced set, and re-Review only changed Jobs; unchanged completion and evidence remain current. Non-blocking findings cannot reopen completion.
+
+When evidence proves that safe resolution cannot fit the current authorized contract, record the affected Job and Package as `blocked`, preserve the exact conflict and evidence, explain why in-contract correction is impossible, identify the user decision required, and stop implementation. Repeated failed corrections alone do not establish this fact. After the user authorizes a direction, read Orch to revise the minimum affected contracts before implementation resumes. A rejection without an actionable blocking fact leaves `approval-pending` and requires the reason.
 
 Package execution is `jobs-completed` when every current Job satisfies `completed`. Historical completion evidence remains attached even if a qualifying blocking fact later changes current state. The Agent does not perform final Package verification or delivery while applying Exec.
 

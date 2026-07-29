@@ -39,6 +39,13 @@ class VerifyNodeContractTests(unittest.TestCase):
         content = SKILL.read_text()
         self.assertIn("Synthesize every Job conclusion", content)
         self.assertIn("repeat Job Review", content)
+
+    def test_verify_preserves_the_recorded_operating_boundary(self):
+        content = SKILL.read_text()
+        self.assertIn("recorded operating assumptions", content)
+        self.assertIn("required baseline checks", content)
+        self.assertIn("Expanded scale, concurrency, threat, availability, or usage scenarios", content)
+        self.assertIn("evidence invalidates a recorded assumption", content)
         self.assertIn("Reuse current valid evidence", content)
         self.assertIn("minimum missing PAK-level check", content)
 
