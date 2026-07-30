@@ -27,6 +27,15 @@ class RoutingContractTests(unittest.TestCase):
         self.assertIn("childAgentBudget: 0", content)
         self.assertIn("controlling-Agent behavior are forbidden", content)
 
+    def test_reviewer_worker_mode_prevents_recursive_routing(self):
+        content = ROUTER.read_text()
+        self.assertIn("## Reviewer Worker Mode", content)
+        self.assertIn("engifoundry.reviewer-task/v1", content)
+        self.assertIn("role: reviewer-worker", content)
+        self.assertIn("childAgentBudget: 0", content)
+        self.assertIn("another Review", content)
+        self.assertIn("control-record writes", content)
+
     def test_contract_continuation_is_fact_driven(self):
         orch = ORCH.read_text()
         execution = EXEC.read_text()

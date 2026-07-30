@@ -239,8 +239,9 @@ discover_options() {
     fi
   done
   if [ "$role" = reviewer ] && [ "$(read_value executor-source)" = custom ]; then
+    inherited_usage="$(read_value executor-text-usage)"; [ -n "$inherited_usage" ] || inherited_usage="$(read_value executor-usage)"
     add_option inherited-custom "$(read_value executor-original)" "$(read_value executor-command)" verified \
-      custom "$(read_value executor-original)" "$(read_value executor-model)" "$(read_value executor-usage)"
+      custom "$(read_value executor-original)" "$(read_value executor-model)" "$inherited_usage"
   fi
   if [ "$locale" = zh-CN ] || [ "$locale" = zh ]; then custom_label="自定义"; else custom_label="Custom"; fi
   add_option custom "$custom_label" "" "" branch "" "" ""
@@ -310,9 +311,15 @@ emit_agent_action() {
 }
 
 emit_capability_action() {
-  printf '{"schemaVersion":1,"status":"agent-action-required","mode":"%s","action":{"type":"probe-executor-input-capabilities","subject":"executor","executorId":"%s","command":"%s","model":"%s","usage":"%s","requiredFallback":"text-envelope","returnQuestionId":"reviewer.choice"}}\n' \
-    "$mode" "$(json_escape "$(read_value executor-id)")" "$(json_escape "$(read_value executor-command)")" \
-    "$(json_escape "$(read_value executor-model)")" "$(json_escape "$(read_value executor-usage)")"
+  role="$1"
+  if [ "$role" = executor ]; then
+    capability_type="probe-executor-input-capabilities"; return_question_id="reviewer.choice"
+  else
+    capability_type="probe-reviewer-input-capabilities"; return_question_id="workflow.automation"
+  fi
+  printf '{"schemaVersion":1,"status":"agent-action-required","mode":"%s","action":{"type":"%s","subject":"%s","executorId":"%s","command":"%s","model":"%s","usage":"%s","requiredFallback":"text-envelope","returnQuestionId":"%s"}}\n' \
+    "$mode" "$capability_type" "$role" "$(json_escape "$(read_value "$role-id")")" "$(json_escape "$(read_value "$role-command")")" \
+    "$(json_escape "$(read_value "$role-model")")" "$(json_escape "$(read_value "$role-usage")")" "$return_question_id"
 }
 
 emit_workflow() {
@@ -367,10 +374,11 @@ emit_current() {
     executor-choice) emit_choice executor ;;
     executor-custom) emit_custom executor ;;
     executor-resolve) emit_agent_action executor ;;
-    executor-probe) emit_capability_action ;;
+    executor-probe) emit_capability_action executor ;;
     reviewer-choice) emit_choice reviewer ;;
     reviewer-custom) emit_custom reviewer ;;
     reviewer-resolve) emit_agent_action reviewer ;;
+    reviewer-probe) emit_capability_action reviewer ;;
     automation) emit_workflow automation ;;
     action-preference) emit_workflow action-preference ;;
     complete)
@@ -395,6 +403,7 @@ save_role_from_option() {
   write_value "$role-original" "$(cat "$options_root/original.$number")"
   write_value "$role-model" "$(cat "$options_root/model.$number")"
   write_value "$role-usage" "$(cat "$options_root/usage.$number")"
+  write_value "$role-text-usage" "$(cat "$options_root/usage.$number")"
 }
 
 validate_choice() {
@@ -435,12 +444,10 @@ commit_configuration() {
       if [ -n "$(read_value "$role-model")" ]; then printf ',\n    "model": "%s"' "$(json_escape "$(read_value "$role-model")")"; fi
       if [ -n "$(read_value "$role-original")" ]; then printf ',\n    "originalDescription": "%s"' "$(json_escape "$(read_value "$role-original")")"; fi
       printf ',\n    "usage": "%s"' "$(json_escape "$(read_value "$role-usage")")"
-      if [ "$role" = executor ]; then
-        printf ',\n    "capabilities": {\n      "inputMode": "%s",\n      "inputTransport": "%s",\n      "roleChannel": "%s",\n      "schemaEnforced": %s,\n      "outputMode": "%s"\n    }' \
-          "$(read_value executor-input-mode)" "$(read_value executor-input-transport)" \
-          "$(read_value executor-role-channel)" "$(read_value executor-schema-enforced)" \
-          "$(read_value executor-output-mode)"
-      fi
+      printf ',\n    "capabilities": {\n      "inputMode": "%s",\n      "inputTransport": "%s",\n      "roleChannel": "%s",\n      "schemaEnforced": %s,\n      "outputMode": "%s"\n    }' \
+        "$(read_value "$role-input-mode")" "$(read_value "$role-input-transport")" \
+        "$(read_value "$role-role-channel")" "$(read_value "$role-schema-enforced")" \
+        "$(read_value "$role-output-mode")"
       printf '\n  },\n'
     done
     printf '  "gate": {\n    "executorUnavailable": {\n      "action": "ask-user",\n      "fallbackTarget": "current-session",\n      "decisionScope": "task"\n    }\n  }\n}\n'
@@ -516,7 +523,7 @@ if [ "$action" = answer ]; then
         write_value phase "$role-custom"
       else
         save_role_from_option "$role" "$selected"
-        if [ "$role" = executor ]; then write_value phase executor-probe; else write_value phase automation; fi
+        if [ "$role" = executor ]; then write_value phase executor-probe; else write_value phase reviewer-probe; fi
       fi
       increment_revision
       emit_current
@@ -557,7 +564,8 @@ if [ "$action" = answer ]; then
 fi
 
 if [ "$action" = resolve ]; then
-  if [ "$phase" = executor-probe ]; then
+  case "$phase" in executor-probe|reviewer-probe) probe_role="${phase%%-*}" ;; *) probe_role="" ;; esac
+  if [ -n "$probe_role" ]; then
     case "$resolution_status" in
       confirmed)
         case "$input_mode" in structured-json|text-envelope) ;; *) emit_invalid invalid-input-mode; exit 1 ;; esac
@@ -565,8 +573,8 @@ if [ "$action" = resolve ]; then
         case "$role_channel" in system|prompt) ;; *) emit_invalid invalid-role-channel; exit 1 ;; esac
         case "$schema_enforced" in true|false) ;; *) emit_invalid invalid-schema-enforced; exit 1 ;; esac
         case "$output_mode" in json|stream-json|text) ;; *) emit_invalid invalid-output-mode; exit 1 ;; esac
-        if [ -n "$resolved_usage" ]; then write_value executor-usage "$resolved_usage"; fi
-        effective_usage="$(read_value executor-usage)"
+        if [ -n "$resolved_usage" ]; then write_value "$probe_role-usage" "$resolved_usage"; fi
+        effective_usage="$(read_value "$probe_role-usage")"
         if [ "$input_mode" = structured-json ]; then
           printf '%s' "$effective_usage" | grep -Fq '{task}' || { emit_invalid structured-usage-missing-task; exit 1; }
         else
@@ -575,12 +583,15 @@ if [ "$action" = resolve ]; then
         ;;
       unconfirmed)
         input_mode=text-envelope; input_transport=argument; role_channel=prompt; schema_enforced=false; output_mode=text
+        fallback_usage="$(read_value "$probe_role-text-usage")"; [ -n "$fallback_usage" ] || fallback_usage="$(read_value "$probe_role-usage")"
+        write_value "$probe_role-usage" "$fallback_usage"
         ;;
       *) emit_invalid missing-resolution-status; exit 1 ;;
     esac
-    write_value executor-input-mode "$input_mode"; write_value executor-input-transport "$input_transport"
-    write_value executor-role-channel "$role_channel"; write_value executor-schema-enforced "$schema_enforced"
-    write_value executor-output-mode "$output_mode"; write_value phase reviewer-choice
+    write_value "$probe_role-input-mode" "$input_mode"; write_value "$probe_role-input-transport" "$input_transport"
+    write_value "$probe_role-role-channel" "$role_channel"; write_value "$probe_role-schema-enforced" "$schema_enforced"
+    write_value "$probe_role-output-mode" "$output_mode"
+    if [ "$probe_role" = executor ]; then write_value phase reviewer-choice; else write_value phase automation; fi
     increment_revision; emit_current; exit 0
   fi
   case "$phase" in executor-resolve|reviewer-resolve) role="${phase%%-*}" ;; *) emit_invalid resolution-not-expected; exit 1 ;; esac
@@ -603,7 +614,8 @@ if [ "$action" = resolve ]; then
       write_value "$role-id" "$executor_id"; write_value "$role-label" "$resolved_label"
       write_value "$role-command" "$resolved_command"; write_value "$role-model" "$resolved_model"
       write_value "$role-usage" "$resolved_usage"; write_value "$role-source" custom
-      if [ "$role" = executor ]; then write_value phase executor-probe; else write_value phase automation; fi
+      write_value "$role-text-usage" "$resolved_usage"
+      if [ "$role" = executor ]; then write_value phase executor-probe; else write_value phase reviewer-probe; fi
       increment_revision
       emit_current
       ;;

@@ -36,7 +36,7 @@ For `direct`, allocate one PAK and `JOB-001`, write the concise authorized requi
 3. Write human narrative in Markdown and machine control in JSON using the reference contract.
 4. Keep `planning.status: draft` while content is incomplete.
 5. Before Review, simulate the Job sequence against its dependencies, outputs, shared areas, interfaces, versions, compatibility duties, and acceptance evidence. Set `reviewRequired` true only where scope or impact gives independent Review concrete value; keep it false for bounded work sufficiently controlled by required evidence. Record these facts in existing narrative and contract fields rather than inventing implementation detail.
-6. When the PAK and every Job are internally consistent, record `planning.status: pending-review`. A fresh Reviewer Agent reads `engifoundry-review`, examines the complete planning subject including dependency simulation and each Review decision, and records its conclusion.
+6. When the PAK and every Job are internally consistent, record `planning.status: pending-review`. A fresh Reviewer Worker reads `engifoundry-review`, examines the complete planning subject including dependency simulation and each Review decision, and returns its identity-locked handback. The controlling Agent validates it and records the conclusion.
 7. Planning is `ready` only while a current clean-context Review pass exists and no newer blocking fact invalidates the contract.
 8. Planning is `rework-required` only for an unresolved blocking Review finding whose facts can still be reconciled with the user's authorized goal, design, scope, and authority through permitted planning work. Continue correction or investigation until the contract passes or objective evidence establishes `blocked`; non-blocking findings do not delay readiness.
 9. Planning is `blocked` while an objective fact prevents a usable Review conclusion or safe planning requires a user decision that changes the authorized goal, design, scope, or authority.
@@ -53,7 +53,7 @@ For one current `extension-required` record, convert its complete extension spec
 
 ## Output
 
-Write execution input only under the configured package root. Reviewer Agents write evidence under the configured artifact review directory. Never store raw model output, credentials, cache state, or transient sessions in either location.
+Write execution input only under the configured package root. The controlling Agent writes validated Reviewer evidence under the configured artifact review directory. Never store raw model output, credentials, cache state, or transient sessions in either location.
 
 ## Commands
 

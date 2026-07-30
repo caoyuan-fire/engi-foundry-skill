@@ -28,6 +28,8 @@ class MigrationContractTests(unittest.TestCase):
         self.assertIn("Use full Init interaction when", content)
         self.assertIn("Do not ask the user to choose merely because migration exists", content)
         self.assertIn("preferences cannot be mapped confidently", content)
+        self.assertIn("probe both recovered role selections", content)
+        self.assertIn("conservative text-envelope fallback", content)
 
     def test_historical_content_is_moved_without_rewrite(self):
         content = MIGRATION.read_text()

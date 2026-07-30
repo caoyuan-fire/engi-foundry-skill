@@ -1,3 +1,4 @@
+import json
 import unittest
 from pathlib import Path
 
@@ -21,6 +22,50 @@ class ReviewContractTests(unittest.TestCase):
         self.assertIn("genuinely fresh context", content)
         self.assertIn("did not perform the reviewed work", content)
         self.assertIn("same model as the producer is acceptable", content)
+
+    def test_reviewer_protocol_locks_worker_identity_and_zero_delegation(self):
+        skill = SKILL.read_text()
+        contract = CONTRACT.read_text()
+        for value in (
+            "engifoundry.reviewer-task/v1",
+            "reviewer-worker",
+            '"controllerOwned": true',
+            '"delegationDepth": 1',
+            '"childAgentBudget": 0',
+            "ENGIFOUNDRY_REVIEWER_TASK_V1",
+            "structured-json",
+            "text-envelope",
+            "engifoundry.reviewer-handback/v1",
+        ):
+            self.assertIn(value, skill + contract)
+        self.assertIn('"delegated": false', contract)
+        self.assertIn('"controlActions": []', contract)
+        self.assertIn("reviewer-role-violation", skill)
+        self.assertIn("must not arrange another Review", skill)
+        self.assertIn("controlling Agent writes the canonical Review record", skill)
+
+    def test_reviewer_task_embeds_complete_handback_schema(self):
+        contract = CONTRACT.read_text()
+        task_protocol = contract.split("## Reviewer Task Protocol", 1)[1].split("## Reviewer Handback", 1)[0]
+        envelope = json.loads(task_protocol.split("```json", 1)[1].split("```", 1)[0])
+        schema = envelope["handback"]["schema"]
+        self.assertEqual(schema["type"], "object")
+        self.assertFalse(schema["additionalProperties"])
+        self.assertTrue(set(schema["required"]).issubset(schema["properties"]))
+        self.assertIn('"schema": {', task_protocol)
+        self.assertIn('"additionalProperties": false', task_protocol)
+        for field in (
+            "protocol", "role", "subject", "result", "evidenceRefs", "findings",
+            "delegated", "controlActions", "exceptions",
+        ):
+            self.assertIn(f'"{field}"', task_protocol)
+        self.assertIn('"required": [', task_protocol)
+        self.assertIn('"const": "engifoundry.reviewer-handback/v1"', task_protocol)
+        self.assertIn('"const": "reviewer-worker"', task_protocol)
+        self.assertIn('"const": false', task_protocol)
+        self.assertIn('"maxItems": 0', task_protocol)
+        self.assertIn("self-contained", task_protocol)
+        self.assertIn("format-only reference is invalid", SKILL.read_text())
 
     def test_reviewer_selection_uses_complete_project_config(self):
         content = SKILL.read_text()

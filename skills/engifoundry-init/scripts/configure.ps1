@@ -207,7 +207,7 @@ function Get-Options {
     $options.Add([ordered]@{
       id = "inherited-custom"; label = $State.executor.originalDescription
       command = $State.executor.command; version = "verified"; behavior = "select-known-executor"
-      source = "custom"; model = $State.executor.model; usage = $State.executor.usage
+      source = "custom"; model = $State.executor.model; usage = $State.executor.textUsage
       originalDescription = $State.executor.originalDescription; resolvedId = $State.executor.executorId
     })
   }
@@ -269,13 +269,17 @@ function Emit-AgentAction {
 }
 
 function Emit-CapabilityAction {
+  param([string]$Role)
+  $selection = $State[$Role]
+  $capabilityType = if ($Role -eq "executor") { "probe-executor-input-capabilities" } else { "probe-reviewer-input-capabilities" }
   Emit-Json ([ordered]@{
     schemaVersion = 1; status = "agent-action-required"; mode = $State.mode
     action = [ordered]@{
-      type = "probe-executor-input-capabilities"; subject = "executor"
-      executorId = $State.executor.executorId; command = $State.executor.command
-      model = $State.executor.model; usage = $State.executor.usage
-      requiredFallback = "text-envelope"; returnQuestionId = "reviewer.choice"
+      type = $capabilityType; subject = $Role
+      executorId = $selection.executorId; command = $selection.command
+      model = $selection.model; usage = $selection.usage
+      requiredFallback = "text-envelope"
+      returnQuestionId = $(if ($Role -eq "executor") { "reviewer.choice" } else { "workflow.automation" })
     }
   })
 }
@@ -305,10 +309,11 @@ function Emit-Current {
     "executor-choice" { Emit-Choice "executor" }
     "executor-custom" { Emit-Custom "executor" }
     "executor-resolve" { Emit-AgentAction "executor" }
-    "executor-probe" { Emit-CapabilityAction }
+    "executor-probe" { Emit-CapabilityAction "executor" }
     "reviewer-choice" { Emit-Choice "reviewer" }
     "reviewer-custom" { Emit-Custom "reviewer" }
     "reviewer-resolve" { Emit-AgentAction "reviewer" }
+    "reviewer-probe" { Emit-CapabilityAction "reviewer" }
     "automation" { Emit-Workflow "automation" }
     "action-preference" { Emit-Workflow "action-preference" }
     "complete" { Emit-Json ([ordered]@{ schemaVersion = 1; status = "complete"; mode = $State.mode; completion = $State.completion }) }
@@ -348,6 +353,7 @@ function Commit-Configuration {
   foreach ($role in @("executor", "reviewer")) {
     $entry = $executorValue[$role]
     [void]$entry.Remove("source")
+    [void]$entry.Remove("textUsage")
     if ([string]::IsNullOrEmpty($entry.model)) { [void]$entry.Remove("model") }
     if ([string]::IsNullOrEmpty($entry.originalDescription)) { [void]$entry.Remove("originalDescription") }
   }
@@ -429,10 +435,10 @@ if ($Action -eq "answer") {
           executorId = $resolvedId; kind = "cli"; label = $option.label; command = $option.command
           modelMode = $(if ($option.model) { "pinned" } else { "cli-default" })
           model = $option.model; originalDescription = $option.originalDescription
-          usage = $option.usage; source = $option.source
+          usage = $option.usage; textUsage = $option.usage; source = $option.source
         }
         $State[$role] = $selection
-        $State.phase = if ($role -eq "executor") { "executor-probe" } else { "automation" }
+        $State.phase = if ($role -eq "executor") { "executor-probe" } else { "reviewer-probe" }
       }
       $State.revision++; Save-State $State; Emit-Current
     }
@@ -458,10 +464,13 @@ if ($Action -eq "answer") {
 }
 
 if ($Action -eq "resolve") {
-  if ($State.phase -eq "executor-probe") {
+  if ($State.phase -in @("executor-probe", "reviewer-probe")) {
+    $probeRole = ($State.phase -split "-")[0]
+    $selection = $State[$probeRole]
     if ($ResolutionStatus -eq "unconfirmed") {
       $InputMode = "text-envelope"; $InputTransport = "argument"; $RoleChannel = "prompt"
       $SchemaEnforced = "false"; $OutputMode = "text"
+      if ($selection.textUsage) { $selection.usage = $selection.textUsage }
     }
     elseif ($ResolutionStatus -eq "confirmed") {
       if ($InputMode -notin @("structured-json", "text-envelope")) { Emit-Invalid "invalid-input-mode" }
@@ -469,16 +478,17 @@ if ($Action -eq "resolve") {
       if ($RoleChannel -notin @("system", "prompt")) { Emit-Invalid "invalid-role-channel" }
       if ($SchemaEnforced -notin @("true", "false")) { Emit-Invalid "invalid-schema-enforced" }
       if ($OutputMode -notin @("json", "stream-json", "text")) { Emit-Invalid "invalid-output-mode" }
-      if ($Usage) { $State.executor.usage = $Usage }
-      if ($InputMode -eq "structured-json" -and $State.executor.usage -notlike "*{task}*") { Emit-Invalid "structured-usage-missing-task" }
-      if ($InputMode -eq "text-envelope" -and $State.executor.usage -notlike "*{prompt}*") { Emit-Invalid "text-usage-missing-prompt" }
+      if ($Usage) { $selection.usage = $Usage }
+      if ($InputMode -eq "structured-json" -and $selection.usage -notlike "*{task}*") { Emit-Invalid "structured-usage-missing-task" }
+      if ($InputMode -eq "text-envelope" -and $selection.usage -notlike "*{prompt}*") { Emit-Invalid "text-usage-missing-prompt" }
     }
     else { Emit-Invalid "missing-resolution-status" }
-    $State.executor["capabilities"] = [ordered]@{
+    $selection["capabilities"] = [ordered]@{
       inputMode = $InputMode; inputTransport = $InputTransport; roleChannel = $RoleChannel
       schemaEnforced = ($SchemaEnforced -eq "true"); outputMode = $OutputMode
     }
-    $State.phase = "reviewer-choice"; $State.revision++; Save-State $State; Emit-Current
+    $State.phase = if ($probeRole -eq "executor") { "reviewer-choice" } else { "automation" }
+    $State.revision++; Save-State $State; Emit-Current
   }
   if ($State.phase -notin @("executor-resolve", "reviewer-resolve")) {
     Emit-Invalid "resolution-not-expected"
@@ -498,7 +508,8 @@ if ($Action -eq "resolve") {
     executorId = $ExecutorId; kind = "cli"; label = $Label; command = $Command
     modelMode = $(if ($Model) { "pinned" } else { "cli-default" }); model = $Model
     originalDescription = $State.customDescription; usage = $Usage; source = "custom"
+    textUsage = $Usage
   }
-  $State.phase = if ($role -eq "executor") { "executor-probe" } else { "automation" }
+  $State.phase = if ($role -eq "executor") { "executor-probe" } else { "reviewer-probe" }
   $State.revision++; Save-State $State; Emit-Current
 }

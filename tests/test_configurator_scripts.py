@@ -36,6 +36,7 @@ class ConfiguratorScriptsTests(unittest.TestCase):
             self.assertIn("强制 Verify", script_content)
             self.assertIn("mandatory Verify", script_content)
             self.assertIn("probe-executor-input-capabilities", script_content)
+            self.assertIn("probe-reviewer-input-capabilities", script_content)
             for capability in ("inputMode", "inputTransport", "roleChannel", "schemaEnforced", "outputMode"):
                 self.assertIn(capability, script_content)
 
@@ -97,6 +98,23 @@ class ConfiguratorScriptsTests(unittest.TestCase):
         ]
         if structured:
             args += ["--usage", "agent --system worker --json-input {task}"]
+        return self.run_configure(project, "resolve", *args, env=env)
+
+    def resolve_reviewer_capabilities(self, project, env, structured=False):
+        state = self.run_configure(project, env=env)
+        self.assertEqual(state["status"], "agent-action-required")
+        self.assertEqual(state["action"]["type"], "probe-reviewer-input-capabilities")
+        self.assertEqual(state["action"]["subject"], "reviewer")
+        args = [
+            "--resolution-status", "confirmed",
+            "--input-mode", "structured-json" if structured else "text-envelope",
+            "--input-transport", "stdin" if structured else "argument",
+            "--role-channel", "system" if structured else "prompt",
+            "--schema-enforced", "true" if structured else "false",
+            "--output-mode", "json",
+        ]
+        if structured:
+            args += ["--usage", "agent --system reviewer --json-input {task}"]
         return self.run_configure(project, "resolve", *args, env=env)
 
     def test_four_question_flow_is_script_owned_and_single_choice(self):
@@ -166,6 +184,9 @@ class ConfiguratorScriptsTests(unittest.TestCase):
             state = self.run_configure(
                 project, "answer", "--user-input", str(inherited["displayNumber"]), env=env
             )
+            self.assertEqual(state["status"], "agent-action-required")
+            self.assertEqual(state["action"]["type"], "probe-reviewer-input-capabilities")
+            state = self.resolve_reviewer_capabilities(project, env, structured=True)
             self.assertEqual(state["question"]["id"], "workflow.automation")
             automation_labels = [option["label"] for option in state["question"]["options"]]
             self.assertTrue(all("（" in label and "）" in label for label in automation_labels))
@@ -197,6 +218,8 @@ class ConfiguratorScriptsTests(unittest.TestCase):
             self.assertEqual(value["executor"]["capabilities"]["inputMode"], "structured-json")
             self.assertEqual(value["executor"]["capabilities"]["roleChannel"], "system")
             self.assertEqual(value["reviewer"]["originalDescription"], "用你自己的5.3 Spark")
+            self.assertEqual(value["reviewer"]["capabilities"]["inputMode"], "structured-json")
+            self.assertEqual(value["reviewer"]["capabilities"]["roleChannel"], "system")
             self.assertEqual(value["gate"]["executorUnavailable"]["action"], "ask-user")
             self.assertTrue((project / ".engifoundry" / "contracts" / "executors.schema.json").is_file())
             initialization = json.loads((project / ".engifoundry" / "initialization.json").read_text())
@@ -245,6 +268,56 @@ class ConfiguratorScriptsTests(unittest.TestCase):
                 env=env,
             )
             self.assertEqual(state["question"]["id"], "reviewer.choice")
+            state = self.run_configure(project, "answer", "--user-input", "1", env=env)
+            self.assertEqual(state["action"]["type"], "probe-reviewer-input-capabilities")
+            state = self.run_configure(
+                project,
+                "resolve",
+                "--resolution-status",
+                "unconfirmed",
+                "--reason",
+                "native-structured-input-not-confirmed",
+                env=env,
+            )
+            self.assertEqual(state["question"]["id"], "workflow.automation")
+
+    def test_inherited_reviewer_unconfirmed_probe_restores_verified_text_usage(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as bin_tmp:
+            project = Path(tmp)
+            self.init_project(project)
+            env = self.fake_cli_env(Path(bin_tmp), "codex")
+            state = self.run_configure(project, env=env)
+            custom = state["question"]["options"][-1]["displayNumber"]
+            self.run_configure(project, "answer", "--user-input", str(custom), env=env)
+            self.run_configure(project, "answer", "--user-input", "自定义 Codex", env=env)
+            self.run_configure(
+                project, "resolve",
+                "--resolution-status", "confirmed",
+                "--executor-id", "codex-cli",
+                "--label", "Custom Codex",
+                "--command", "codex",
+                "--usage", "codex exec -C {workspace} {prompt}",
+                env=env,
+            )
+            self.resolve_executor_capabilities(project, env, structured=True)
+            state = self.run_configure(project, env=env)
+            inherited = next(
+                option for option in state["question"]["options"]
+                if option["label"] == "自定义 Codex"
+            )
+            self.run_configure(
+                project, "answer", "--user-input", str(inherited["displayNumber"]), env=env
+            )
+            self.run_configure(
+                project, "resolve", "--resolution-status", "unconfirmed",
+                "--reason", "native-structured-input-not-confirmed", env=env,
+            )
+            self.run_configure(project, "answer", "--user-input", "2", env=env)
+            self.run_configure(project, "answer", "--user-input", "2", env=env)
+            value = json.loads((project / ".engifoundry" / "executors.json").read_text())
+            self.assertEqual(value["reviewer"]["capabilities"]["inputMode"], "text-envelope")
+            self.assertIn("{prompt}", value["reviewer"]["usage"])
+            self.assertNotIn("{task}", value["reviewer"]["usage"])
 
     def test_modify_restarts_same_flow_and_overwrites_only_after_completion(self):
         with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as bin_tmp:
@@ -257,6 +330,7 @@ class ConfiguratorScriptsTests(unittest.TestCase):
             self.run_configure(project, "answer", "--user-input", "1", env=env)
             self.resolve_executor_capabilities(project, env)
             self.run_configure(project, "answer", "--user-input", "1", env=env)
+            self.resolve_reviewer_capabilities(project, env)
             self.run_configure(project, "answer", "--user-input", "2", env=env)
             self.run_configure(project, "answer", "--user-input", "2", env=env)
             original = (project / ".engifoundry" / "executors.json").read_text()
@@ -271,6 +345,7 @@ class ConfiguratorScriptsTests(unittest.TestCase):
             self.run_configure(project, "answer", "--user-input", "2", env=env)
             self.resolve_executor_capabilities(project, env)
             self.run_configure(project, "answer", "--user-input", "1", env=env)
+            self.resolve_reviewer_capabilities(project, env)
             self.run_configure(project, "answer", "--user-input", "3", env=env)
             state = self.run_configure(project, "answer", "--user-input", "1", env=env)
             self.assertEqual(state["status"], "complete")

@@ -44,9 +44,9 @@ Run `<command> --version`, then a bounded non-interactive probe using the resolv
 
 If any required fact or actual availability cannot be confirmed, send `resolution-status=unconfirmed` plus the factual reason. The script returns to the parent choice and tells the user the custom CLI or model could not be confirmed.
 
-## Executor Input Capability Probe
+## Agent Input Capability Probes
 
-For `probe-executor-input-capabilities`, inspect installed CLI help and run a bounded isolated invocation. Determine the strongest verified input contract without confusing formatted model compliance with native transport support. Native structured support requires a real CLI or API input mode; JSON embedded in an ordinary prompt is `text-envelope`. Prefer a separate system/instruction role channel when verified.
+For both `probe-executor-input-capabilities` and `probe-reviewer-input-capabilities`, inspect the selected CLI's installed help and run a bounded isolated invocation. Determine the strongest verified input contract without confusing formatted model compliance with native transport support. Native structured support requires a real CLI or API input mode; JSON embedded in an ordinary prompt is `text-envelope`. Prefer a separate system/instruction role channel when verified.
 
 Return `resolution-status=confirmed` with all of:
 
@@ -57,7 +57,7 @@ Return `resolution-status=confirmed` with all of:
 - `output-mode=json|stream-json|text`;
 - an updated `usage` template when the strongest mode differs from the selected template. Structured usage contains `{task}`; text usage contains `{prompt}`. Both may contain `{workspace}`.
 
-Probe the selected Executor only. A structured-mode failure does not fail Init when the verified text invocation remains usable; return the verified text capability instead. If capability details cannot be confirmed after the Executor invocation itself was already verified, return `resolution-status=unconfirmed`; Configurator records the conservative text-envelope fallback and continues without another user question.
+Probe the selected role only and complete the Executor probe before asking for the Reviewer, then complete the Reviewer probe before the workflow questions. A structured-mode failure does not fail Init when the verified text invocation remains usable; return the verified text capability instead. If capability details cannot be confirmed after that role's invocation itself was already verified, return `resolution-status=unconfirmed`; Configurator records the conservative text-envelope fallback and continues without another user question.
 
 ## Commands
 

@@ -1,5 +1,168 @@
 # Review Contracts
 
+## Reviewer Task Protocol
+
+Every delegated Review invocation carries the same semantic envelope. Native structured input receives the JSON object directly. Plain-text input wraps the identical JSON between the exact lines `ENGIFOUNDRY_REVIEWER_TASK_V1` and `END_ENGIFOUNDRY_REVIEWER_TASK_V1`. A separate verified system/instruction channel, when available, carries the identity and zero-delegation rules while the structured task still repeats them.
+
+```json
+{
+  "protocol": "engifoundry.reviewer-task/v1",
+  "role": "reviewer-worker",
+  "controllerOwned": true,
+  "delegationDepth": 1,
+  "childAgentBudget": 0,
+  "subject": {
+    "kind": "job",
+    "refs": [".engifoundry/packages/PHASE-001/PAK-001/jobs/JOB-001/job.config.json"]
+  },
+  "evidenceRefs": ["test-results/unit.json"],
+  "rules": {
+    "orchestration": false,
+    "implementation": false,
+    "agentInvocation": false,
+    "controlRecordWrites": false
+  },
+  "handback": {
+    "format": "engifoundry.reviewer-handback/v1",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocol", "role", "subject", "result", "evidenceRefs",
+        "delegated", "controlActions", "exceptions"
+      ],
+      "properties": {
+        "protocol": {"const": "engifoundry.reviewer-handback/v1"},
+        "role": {"const": "reviewer-worker"},
+        "subject": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "refs"],
+          "properties": {
+            "kind": {"enum": ["planning", "job", "artifact"]},
+            "refs": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+          }
+        },
+        "result": {"enum": ["pass", "rework-required", "blocked"]},
+        "evidenceRefs": {"type": "array", "items": {"type": "string"}},
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["findingId", "kind", "blocking", "fact"],
+            "properties": {
+              "findingId": {"type": "string"},
+              "kind": {"enum": ["subject", "contract"]},
+              "blocking": {"type": "boolean"},
+              "fact": {"type": "string"},
+              "contractRefs": {"type": "array", "items": {"type": "string"}},
+              "evidenceRefs": {"type": "array", "items": {"type": "string"}},
+              "affectedRefs": {"type": "array", "items": {"type": "string"}}
+            },
+            "allOf": [
+              {
+                "if": {"properties": {"blocking": {"const": true}}},
+                "then": {"required": ["contractRefs", "evidenceRefs"]}
+              }
+            ]
+          }
+        },
+        "blocker": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["fact", "evidenceRefs"],
+          "properties": {
+            "fact": {"type": "string"},
+            "evidenceRefs": {"type": "array", "items": {"type": "string"}},
+            "unavailableRequirement": {"type": "string"},
+            "whyNoSafeCorrection": {"type": "string"},
+            "requiredUserDecision": {"type": "string"},
+            "alternativeEvidenceAttempted": {"type": "array", "items": {"type": "string"}}
+          }
+        },
+        "delegated": {"const": false},
+        "controlActions": {"type": "array", "maxItems": 0},
+        "exceptions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["fact"],
+            "properties": {
+              "type": {"type": "string"},
+              "fact": {"type": "string"},
+              "evidenceRef": {"type": "string"}
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"result": {"const": "blocked"}}},
+          "then": {"required": ["blocker"], "not": {"required": ["findings"]}},
+          "else": {"required": ["findings"], "not": {"required": ["blocker"]}}
+        },
+        {
+          "if": {"properties": {"result": {"const": "rework-required"}}},
+          "then": {
+            "properties": {
+              "findings": {
+                "minItems": 1,
+                "contains": {"properties": {"blocking": {"const": true}}, "required": ["blocking"]}
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"result": {"const": "pass"}}},
+          "then": {
+            "properties": {
+              "findings": {
+                "not": {"contains": {"properties": {"blocking": {"const": true}}, "required": ["blocking"]}}
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
+```
+
+The handback schema is self-contained invocation input, not a reference the Worker must discover. Every invocation includes it unchanged, even when the CLI cannot enforce output schemas. The returned `subject` must match the task's declared subject. The controlling Agent fills only project-relative subject and evidence references and passes no implementation discussion or intended conclusion. The Reviewer Worker reads the applicable Review contract, complete subject, requirements, and evidence, but never chooses new work, arranges another Review, invokes an Executor, Reviewer, subagent, or Agent CLI, repairs the subject, or changes project control state.
+
+Capability selection is deterministic:
+
+- `inputMode: structured-json` uses the recorded structured `usage` template and `{task}` payload.
+- `inputMode: text-envelope` uses the recorded text `usage` template and `{prompt}` payload.
+- `roleChannel: system` places the identity lock in the verified system/instruction channel and repeats it in the task object.
+- Missing legacy Reviewer capability facts select `text-envelope`, `argument`, `prompt`, and the existing `{prompt}` usage.
+
+## Reviewer Handback
+
+A delegated Reviewer returns only one handback object:
+
+```json
+{
+  "protocol": "engifoundry.reviewer-handback/v1",
+  "role": "reviewer-worker",
+  "subject": {
+    "kind": "job",
+    "refs": [".engifoundry/packages/PHASE-001/PAK-001/jobs/JOB-001/job.config.json"]
+  },
+  "result": "pass",
+  "evidenceRefs": ["test-results/unit.json"],
+  "findings": [],
+  "delegated": false,
+  "controlActions": [],
+  "exceptions": []
+}
+```
+
+Required identity invariants are `role: reviewer-worker`, `delegated: false`, and an empty `controlActions`. A violation invalidates the complete handback even when the conclusion is otherwise well formed. `pass` and `rework-required` use `findings`; `blocked` omits `findings` and includes the single `blocker` required below. The controlling Agent validates the handback, allocates the Review identifier, writes the canonical record, and applies the subject state. Raw Reviewer output is transient and is never the record.
+
 ## Record Locations
 
 ```text

@@ -21,7 +21,11 @@ Use controlling-Agent `direct` regardless of task complexity because unconfigure
 
 ## Executor Worker Mode
 
-An input carrying protocol `engifoundry.executor-task/v1` is a delegated Executor task, not a controlling-session request. Treat its declared `role: executor-worker`, `controllerOwned: true`, `delegationDepth: 1`, and `childAgentBudget: 0` as a hard identity boundary. Execute only its referenced Job contract and return its required handback. Runtime contract selection, project-state routing, Executor, Reviewer, subagent, or Agent CLI invocation, control-record changes, and controlling-Agent behavior are forbidden in this mode. This rule applies whether the envelope arrives through native structured input, a system/instruction channel, or the canonical plain-text wrapper.
+An input carrying protocol `engifoundry.executor-task/v1` is a delegated Executor task, not a controlling-session request. Treat its declared `role: executor-worker`, `controllerOwned: true`, `delegationDepth: 1`, and `childAgentBudget: 0` as a hard identity boundary. Execute only its referenced Job contract and return one object conforming to the complete handback schema embedded in the task; never guess the format or search for another schema. Runtime contract selection, project-state routing, Executor, Reviewer, subagent, or Agent CLI invocation, control-record changes, and controlling-Agent behavior are forbidden in this mode. This rule applies whether the envelope arrives through native structured input, a system/instruction channel, or the canonical plain-text wrapper.
+
+## Reviewer Worker Mode
+
+An input carrying protocol `engifoundry.reviewer-task/v1` is a delegated Review task, not a request to arrange Review or act as the controlling session. Treat its declared `role: reviewer-worker`, `controllerOwned: true`, `delegationDepth: 1`, and `childAgentBudget: 0` as a hard identity boundary. Inspect only the referenced subject and evidence, apply `engifoundry-review`, and return one object conforming to the complete handback schema embedded in the task; never guess the format or search for another schema. Runtime contract selection, project-state routing, implementation or repair, Executor, another Review, subagent or Agent CLI invocation, control-record writes, and controlling-Agent behavior are forbidden in this mode. This rule applies whether the envelope arrives through native structured input, a system/instruction channel, or the canonical plain-text wrapper.
 
 ## Node Contracts
 

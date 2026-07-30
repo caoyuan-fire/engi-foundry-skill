@@ -1,3 +1,4 @@
+import json
 import unittest
 from pathlib import Path
 
@@ -114,6 +115,29 @@ class ExecContractTests(unittest.TestCase):
         self.assertIn('"controlActions": []', contract)
         self.assertIn("executor-role-violation", skill)
         self.assertIn("Never repair the prompt ad hoc", skill)
+
+    def test_executor_task_embeds_complete_handback_schema(self):
+        contract = CONTRACT.read_text()
+        task_protocol = contract.split("## Executor Task Protocol", 1)[1].split("## Executor Handback", 1)[0]
+        envelope = json.loads(task_protocol.split("```json", 1)[1].split("```", 1)[0])
+        schema = envelope["handback"]["schema"]
+        self.assertEqual(schema["type"], "object")
+        self.assertFalse(schema["additionalProperties"])
+        self.assertEqual(set(schema["required"]), set(schema["properties"]))
+        self.assertIn('"schema": {', task_protocol)
+        self.assertIn('"additionalProperties": false', task_protocol)
+        for field in (
+            "protocol", "role", "jobId", "result", "changedAreas", "outputs",
+            "delegated", "controlActions", "exceptions",
+        ):
+            self.assertIn(f'"{field}"', task_protocol)
+        self.assertIn('"required": [', task_protocol)
+        self.assertIn('"const": "engifoundry.executor-handback/v1"', task_protocol)
+        self.assertIn('"const": "executor-worker"', task_protocol)
+        self.assertIn('"const": false', task_protocol)
+        self.assertIn('"maxItems": 0', task_protocol)
+        self.assertIn("self-contained", task_protocol)
+        self.assertIn("format-only reference is invalid", SKILL.read_text())
 
     def test_exec_reads_complete_executor_contract_and_obeys_gate(self):
         content = SKILL.read_text()

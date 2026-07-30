@@ -7,9 +7,17 @@ description: Review EngiFoundry planning, Job work, code, documents, research, o
 
 ## Reviewer Selection
 
+This section applies only to the controlling Agent arranging Review. A session that received `engifoundry.reviewer-task/v1` is already the Reviewer Worker; it skips selection and must not invoke or select another Reviewer.
+
 Read the complete project-owned Executor configuration and the complete schema referenced by its `schemaRef`. Use the configured `reviewer`; never replace it with a host-native subagent or another available CLI merely because that mechanism has lower overhead.
 
 The Agent arranging Review must invoke that Reviewer in a genuinely fresh context through its verified CLI usage. It is eligible only when it can inspect the complete primary subject and evidence, perform every required check with verified available tools, start without implementation discussion or an intended conclusion, and did not perform the reviewed work. The same model as the producer is acceptable when context is genuinely fresh.
+
+Read the configured Reviewer's recorded input capabilities and construct protocol `engifoundry.reviewer-task/v1` exactly as defined in the reference contract. Its `handback` member always embeds the complete handback schema; a format-only reference is invalid because the Worker must not discover that schema elsewhere. Prefer verified native structured input and a separate system/instruction role channel when recorded; otherwise use the canonical plain-text wrapper. The identity fields, handback schema, and zero-delegation rules are identical in both forms and are never optional. A legacy Reviewer configuration without capability facts uses the text wrapper.
+
+A session receiving this protocol task is already the Reviewer Worker. It must not arrange another Review, invoke an Executor, subagent, or Agent CLI, repair the subject, route project work, or write control records. It inspects only the declared subject and returns one `engifoundry.reviewer-handback/v1` object.
+
+The controlling Agent validates the returned identity before accepting the conclusion. A missing or incorrect worker role, `delegated: true`, non-empty `controlActions`, attempted Agent, Executor, or Reviewer invocation, control-record writes, repair, or controlling-session behavior is `reviewer-role-violation`. Reject the complete handback even when its conclusion appears usable. Retry only with the canonical envelope when bounded correction remains safe; never repair the prompt ad hoc or accept recursively delegated Review.
 
 Objective unavailability before a conclusion makes Review unavailable; record the factual blocker and do not silently substitute another Reviewer. `pass` and `rework-required` are conclusions, not selection failures; never repeat Review to seek a preferred result. A new Review requires a changed subject, an invalid prior attempt, or an explicit multiple-Review requirement.
 
@@ -38,7 +46,7 @@ Review pursues higher quality within the recorded operating assumptions, require
 
 Every finding states `blocking`. A blocking finding requires evidence of an acceptance or scope breach, failed required baseline check, missing required output, regression or dependency incompatibility reachable under the recorded operating assumptions, or material risk reachable inside that boundary. Other findings are non-blocking. A material risk is reachable only when evidence connects the actual implementation and declared operating boundary to material impact; generic possibility is insufficient. Scale, concurrency, threat, availability, or usage assumptions outside the recorded boundary cannot block unless evidence proves the recorded assumption false. Order findings by impact and tie blocking findings to `contractRefs` and evidence. `blocking: true` does not itself mean `blocked`; the in-contract correctability boundary below selects `rework-required` or `blocked`.
 
-The Reviewer Agent records exactly one conclusion:
+The Reviewer Worker returns exactly one conclusion:
 
 - `pass`: contract acceptance and required baseline checks are satisfied and no unresolved reachable material risk remains; non-blocking quality findings may remain recorded.
 - `rework-required`: at least one unresolved blocking finding can be corrected within the current authorized contract, design, scope, and allowed areas.
@@ -54,12 +62,12 @@ Continue correction, investigation, and clean-context Review while observed real
 
 ## Record And State
 
-For every actual Review attempt, the Reviewer Agent writes one new immutable Review record and updates the subject's `reviewRef` when it has one. Never overwrite an earlier attempt.
+For every valid actual Review attempt, the controlling Agent writes one new immutable Review record from the validated handback and updates the subject's `reviewRef` when it has one. Never overwrite an earlier attempt. Raw Reviewer output is transient and is never the canonical record.
 
 - Planning `ready` means the current planning subject has a clean-context pass and no newer invalidating fact. `rework-required` means a correctable current finding remains. `blocked` means Review is factually unavailable or safe planning requires a user-authorized contract decision.
 - Job `pending-review` with a pass `reviewRef` means Review is complete but Exec completion or approval facts are not yet recorded. `rework-required` and `blocked` carry the matching current Review evidence.
 - Other durable outputs use the immutable Review record without an invented control state.
 
-The Reviewer Agent records findings and applicable state facts. It does not repair the reviewed subject, change its contract, accept delivery, or continue unrelated work.
+The Reviewer Worker reports findings and applicable state facts in its handback. The controlling Agent writes the canonical Review record and state changes. The Reviewer does not repair the reviewed subject, change its contract, accept delivery, or continue unrelated work.
 
 Blocking, advisory, and convergence examples are in [examples.md](references/examples.md).

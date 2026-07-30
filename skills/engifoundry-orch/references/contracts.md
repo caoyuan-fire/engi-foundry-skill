@@ -148,7 +148,7 @@ Job type is `delegable`, `primary-control-only`, `review-only`, or `blocked`. `r
 
 ## Review Facts
 
-Planning Review simulates the complete Job sequence, interfaces, compatibility duties, shared areas, and evidence coverage. A Reviewer records `pass`, correctable `rework-required`, or factual `blocked` in clean context. Only evidenced contract violations affect planning or Job completion; non-blocking findings remain evidence for Verify. Review count and identifiers never determine continuation.
+Planning Review simulates the complete Job sequence, interfaces, compatibility duties, shared areas, and evidence coverage. A Reviewer Worker returns `pass`, correctable `rework-required`, or factual `blocked` in a validated clean-context handback; the controlling Agent writes the canonical Review record. Only evidenced contract violations affect planning or Job completion; non-blocking findings remain evidence for Verify. Review count and identifiers never determine continuation.
 
 ## Verification Extension
 

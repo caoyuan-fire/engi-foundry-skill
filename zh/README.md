@@ -44,7 +44,7 @@ Audit | Review | Docs
 
 每项 EngiFoundry 工程执行都有 PAK 执行标识。Direct 工作只记录一个极简需求 Job，由主控执行，可按需 Review，并必须通过最终 Verify，但不进入 Exec 或 Deliver。Agent 自行选择与任务匹配的证据：UI 或交互调整可能需要实机或真实运行验证，确定性的路径 Bug 则可能需要针对性单测。完整编制的重任务 Package 使用典型的 Orch、Exec、Verify、Deliver 契约集合。
 
-每次重任务 Executor 调用都必须携带零子 Agent 预算的 Worker 身份协议。Init 会静默探测所选 Executor 的输入能力，优先使用已验证的原生结构化输入和独立指令通道，并以语义完全一致的标准文本 Envelope 兜底。Executor 不得成为主控或递归委派 Job。
+每次重任务 Executor 调用和每次独立 Reviewer 调用都必须携带零子 Agent 预算的 Worker 身份协议。Init 会静默探测每个所选角色的输入能力，优先使用已验证的原生结构化输入和独立指令通道，并以语义完全一致的角色专属标准文本 Envelope 兜底。每个任务 Envelope 都内嵌完整 handback schema，Worker 无需另行发现或猜测返回结构。两种 Worker 都不得成为主控或递归调用其他 Agent；主控负责校验 handback 并写入标准控制记录。
 
 ## 快速开始
 

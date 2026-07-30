@@ -94,7 +94,7 @@
         },
         "capabilities": {
           "type": "object",
-          "description": "Verified invocation capabilities. Required for newly configured Executors; legacy configurations without it use the canonical text-envelope fallback.",
+          "description": "Verified invocation capabilities. Required for newly configured Executors and Reviewers; legacy role configurations without it use that role's canonical text-envelope fallback.",
           "required": ["inputMode", "inputTransport", "roleChannel", "schemaEnforced", "outputMode"],
           "properties": {
             "inputMode": {"enum": ["structured-json", "text-envelope"]},

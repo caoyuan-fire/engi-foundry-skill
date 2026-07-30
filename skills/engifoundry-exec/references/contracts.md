@@ -122,12 +122,45 @@ Every delegated invocation carries the same semantic envelope. Native structured
     "controlRecordWrites": false
   },
   "handback": {
-    "format": "engifoundry.executor-handback/v1"
+    "format": "engifoundry.executor-handback/v1",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocol", "role", "jobId", "result", "changedAreas", "outputs",
+        "delegated", "controlActions", "exceptions"
+      ],
+      "properties": {
+        "protocol": {"const": "engifoundry.executor-handback/v1"},
+        "role": {"const": "executor-worker"},
+        "jobId": {"type": "string", "pattern": "^JOB-[0-9]+$"},
+        "result": {"enum": ["implemented", "not-implemented", "blocked"]},
+        "changedAreas": {"type": "array", "items": {"type": "string"}},
+        "outputs": {"type": "array", "items": {"type": "string"}},
+        "delegated": {"const": false},
+        "controlActions": {"type": "array", "maxItems": 0},
+        "exceptions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["fact"],
+            "properties": {
+              "type": {"type": "string"},
+              "fact": {"type": "string"},
+              "evidenceRef": {"type": "string"},
+              "executorId": {"type": "string"}
+            }
+          }
+        }
+      }
+    }
   }
 }
 ```
 
-The controlling session fills only project-relative contract references and passes no orchestration prompt. The worker may use ordinary engineering tools required by the Job, but never another Agent CLI, Executor, Reviewer, or subagent. The worker does not read project state to choose work, change PAK or Job control JSON, arrange Review, Verify, or Deliver, or continue beyond the referenced Job.
+The handback schema is self-contained invocation input, not a reference the Worker must discover. Every invocation includes it unchanged, even when the CLI cannot enforce output schemas. The returned `jobId` must identify the Job declared by `jobRef`. The controlling session fills only project-relative contract references and passes no orchestration prompt. The worker may use ordinary engineering tools required by the Job, but never another Agent CLI, Executor, Reviewer, or subagent. The worker does not read project state to choose work, change PAK or Job control JSON, arrange Review, Verify, or Deliver, or continue beyond the referenced Job.
 
 Capability selection is deterministic:
 
@@ -155,6 +188,8 @@ A delegated Executor returns only one handback object:
 ```
 
 Required identity invariants are `role: executor-worker`, `delegated: false`, and an empty `controlActions`. A violation invalidates the complete handback even when code was changed successfully. The controlling session inspects actual changes and evidence before deciding bounded retry or correction.
+
+`implemented` claims the bounded Job work was completed. `not-implemented` reports an incomplete or failed attempt that remains an execution result rather than Executor unavailability. `blocked` reports an objective stop condition for independent controlling-session validation; it never authorizes the Worker to change control state.
 
 A valid delegated Executor handback contains only:
 
