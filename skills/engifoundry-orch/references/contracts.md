@@ -23,8 +23,8 @@ Roadmaps at package root or Phase level remain optional and exist only when mean
 | Level | Semantic | Responsibility | Quality Gate |
 | --- | --- | --- | --- |
 | `PHASE-*` | Engineering period, stage, or milestone | Groups goals scheduled for one meaningful period. | Phase status and roadmap alignment. |
-| `PAK-*` | One complete task goal | Always records execution identity; direct is minimal and package is fully planned. | Explicit `executionMode`; only package uses Planning Review and Verify. |
-| `JOB-*` | One bounded action | Direct has one concise goal; package records dependencies, scope, acceptance, and outputs. | Package Job uses explicit `reviewRequired`; direct has no Job Review. |
+| `PAK-*` | One complete task goal | Always records execution identity; direct is minimal and package is fully planned. | Explicit `executionMode`; direct requires final Verify, while only package uses Planning Review and Deliver. |
+| `JOB-*` | One bounded action | Direct has one concise requirement contract; package records dependencies, scope, acceptance, and outputs. | Package Job uses explicit `reviewRequired`; direct Review is optional and selected by the controlling Agent. |
 
 ## Identifiers
 
@@ -57,11 +57,11 @@ Direct and package state meanings are defined with their mode-specific contracts
 
 ```json
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "phaseId": "PHASE-001",
   "packageId": "PAK-001",
   "executionMode": "direct",
-  "execution": {"status": "in-progress"},
+  "execution": {"status": "in-progress", "verificationRef": null},
   "jobs": [
     {
       "jobId": "JOB-001",
@@ -73,7 +73,9 @@ Direct and package state meanings are defined with their mode-specific contracts
 }
 ```
 
-Direct status is `in-progress`, `completed`, or factual `blocked`. It has exactly one concise `job.md`. Missing package-only fields are valid and never trigger Planning Review, Exec delegation, Verify, or Deliver. The controlling Agent updates this one current record rather than writing an execution transcript.
+Direct execution status is `in-progress`, `verifying`, `completed`, or factual `blocked`. It has exactly one concise `job.md` containing the authorized requirement and acceptance boundary. The Job becomes `completed` when implementation output and task-appropriate evidence exist; execution becomes `verifying` until the mandatory Verify record concludes `verified`. Only then may execution become `completed`. A `rework-required` Verify conclusion returns execution to `in-progress` for bounded controlling-Agent correction. Missing package-only fields are valid and never trigger Planning Review, Exec delegation, Package extensions, or Deliver. Optional Review and mandatory Verify records are referenced as evidence rather than expanding the direct control structure.
+
+A provenance-confirmed schema-version-2 direct record already completed before this closure contract remains historical and may lack `verificationRef`. Do not reinterpret or reopen it. Before continuing any incomplete older direct record, minimally add `execution.verificationRef: null` and apply the current mandatory Verify gate.
 
 ## Package PAK
 

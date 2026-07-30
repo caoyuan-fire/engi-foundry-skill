@@ -51,8 +51,11 @@ class AuditContractTests(unittest.TestCase):
         audit = SKILL.read_text()
         orch = ORCH.read_text()
         router = ROUTER.read_text()
-        self.assertIn("before Agent action", audit)
-        self.assertIn("continues under Router Group Rules", orch)
+        self.assertIn("before the controlling Agent acts", audit)
+        self.assertIn("always executed by the controlling Agent", audit)
+        self.assertIn("bounded independent Review does not by itself", audit)
+        self.assertIn("implements it under Router Group Rules", orch)
+        self.assertIn("closes it through Verify", orch)
         self.assertIn("Minimal PAK direct action", router)
         self.assertIn("declared non-Node destination", router)
 

@@ -8,6 +8,14 @@ CONTRACT = ROOT / "skills" / "engifoundry-review" / "references" / "contracts.md
 
 
 class ReviewContractTests(unittest.TestCase):
+    def test_direct_review_is_optional_and_requirement_first(self):
+        content = SKILL.read_text()
+        self.assertIn("## Direct Review Profile", content)
+        self.assertIn("Review is optional", content)
+        self.assertIn("first priority is whether the requested result is satisfied", content)
+        self.assertIn("absence never blocks direct closure", content)
+        self.assertIn("Verify remains mandatory", content)
+
     def test_review_requires_clean_context(self):
         content = SKILL.read_text()
         self.assertIn("genuinely fresh context", content)

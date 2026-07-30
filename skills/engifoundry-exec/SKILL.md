@@ -1,6 +1,6 @@
 ---
 name: engifoundry-exec
-description: Execute ready EngiFoundry Jobs in dependency order, obey the configured Executor and its mandatory availability Gate, enforce engineering discipline, and record concise results. Use for implementation or rework of an existing ready PAK.
+description: Execute heavyweight ready EngiFoundry Package Jobs in dependency order, obey the configured Executor and its mandatory availability Gate, enforce package engineering discipline, and record concise results. Use for implementation or rework of an existing ready Package PAK; never use for direct light work.
 ---
 
 # EngiFoundry Exec
@@ -9,11 +9,15 @@ Read `./engifoundry.config.json`, the project-owned workspace guide, the complet
 
 ## Boundary
 
-Execute only a PAK with `planning.status: ready`. Treat its JSON as authoritative. Never change scope, dependencies, acceptance criteria, allowed or forbidden areas, stop conditions, or Review requirements. Contract revision belongs to Orch.
+Execute only a heavyweight `package` PAK with `planning.status: ready`. A `direct` PAK is light work performed by the controlling Agent and never enters Exec or uses the configured Executor. Treat Package JSON as authoritative. Never change scope, dependencies, acceptance criteria, allowed or forbidden areas, stop conditions, or Review requirements. Contract revision belongs to Orch.
 
 Run eligible Jobs in dependency order. A Job is eligible only when every dependency is complete. Obey its type, allowed areas, forbidden areas, and stop conditions.
 
-Use only the single configured `executor`. It is usable only when its configured command and pinned model, if any, are available and the Agent can start its verified invocation. Run bounded work from the project root, provide the Job contract paths and required concise handback, and inspect actual process state before deciding availability. A running or quiet process is not unavailable; inspect available liveness facts before making that conclusion. Do not persist prompts, raw streams, or transient process state.
+Use only the single configured `executor`. It is usable only when its configured command and pinned model, if any, are available and the Agent can start its verified invocation. Read its recorded input capabilities and construct protocol `engifoundry.executor-task/v1` exactly as defined in the reference contract. Prefer verified native structured input and a separate system/instruction role channel when recorded; otherwise use the canonical plain-text wrapper. Identity fields and zero-delegation rules are identical in both forms and are never optional. A legacy configuration without capability facts uses the text wrapper.
+
+Run bounded work from the project root, provide only the selected Job contract paths and required concise handback, and inspect actual process state before deciding availability. The controlling session owns all routing, orchestration, Review, Verify, delivery, and control-record writes. A running or quiet process is not unavailable; inspect available liveness facts before making that conclusion. Do not persist prompts, raw streams, or transient process state.
+
+Validate the returned handback identity before accepting any work result. Missing or incorrect worker role, `delegated: true`, non-empty `controlActions`, an attempted Agent/Executor/Reviewer invocation, or evidence that the worker acted as controller is `executor-role-violation`. Stop that invocation, inspect its actual workspace effects, and reject its handback. This is an execution failure, not `gate.executorUnavailable`; retry only with the canonical envelope when bounded correction remains safe. Never repair the prompt ad hoc or accept recursively delegated work.
 
 Evaluate `gate.executorUnavailable` before any fallback. A missing command, failed authentication, unavailable pinned model, or inability to start the verified invocation is objective unavailability. Stop the task and ask whether the current controlling session may take over. Proceed only after explicit approval; that approval applies to the current task and never rewrites project configuration. Do not silently substitute another CLI, model, or Agent. A started invocation that returns incorrect output, failing tests, or another work result is an execution failure and follows normal debugging or rework rules, not this Gate.
 

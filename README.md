@@ -16,13 +16,13 @@ Small, clear changes often need only direct execution. Larger work fails more of
 
 EngiFoundry gives the Agent explicit engineering contracts while leaving the Agent responsible for judgment and execution:
 
-- use direct work for bounded, low-risk requests;
-- use Packages for broad, ambiguous, multi-goal, or handoff-oriented work;
+- use controlling-Agent direct work for bounded, low-risk requests, without an Executor;
+- use the configured Executor only for heavyweight Package work;
 - preserve project facts and durable artifacts under `.engifoundry/`;
-- verify task goals with evidence;
-- review important outputs through a fresh Reviewer Agent context.
+- always close task goals through evidence-based Verify;
+- review direct work only when the controlling Agent finds it useful, while preserving required Package Review.
 
-Engineering rigor scales with the task. Heavyweight process is not the default.
+Engineering rigor scales with the task. Heavyweight process is not the default, but closure is a hard gate: even the lightest task must be shown qualified, free of scope drift, and acceptable before delivery.
 
 ## Runtime
 
@@ -37,11 +37,14 @@ Audit | Review | Docs
 - Router declares the available contracts, typical contract combinations, and recorded state signals.
 - The Agent selects and reads the contracts needed to reach the user's requested endpoint.
 - Audit classifies new work as direct or packaged.
-- Review is a reusable rule set; Jobs use it only when their scope or impact justifies independent Review, and every actual Review runs in a fresh Reviewer Agent context.
+- Review is a reusable rule set; direct Review is optional, Package Jobs use it when their contract requires it, and every actual Review runs in a fresh Reviewer Agent context.
+- Verify is mandatory for both modes. Direct Verify is final requirement acceptance; Package Verify supplies evidence for Deliver.
 - Docs produces detailed human-readable documents only when explicitly requested.
 - States describe current project facts; they are not workflow events.
 
-Every engineering action has a PAK execution identity. Direct work records one minimal Job and status without entering packaged Review, Verify, or Deliver. Fully planned Package work uses the typical Orch, Exec, Verify, and Deliver contract set.
+Every engineering action has a PAK execution identity. Direct work records one minimal requirement Job, is implemented by the controlling Agent, may use Review, and must pass final Verify without entering Exec or Deliver. The Agent selects task-appropriate evidence: UI or interaction work may need real runtime or device validation, while a deterministic path bug may need a focused unit test. Fully planned heavyweight Package work uses the typical Orch, Exec, Verify, and Deliver contract set.
+
+Every heavyweight Executor invocation uses a mandatory worker identity protocol with zero child-Agent budget. Init silently probes the selected Executor's input capabilities, prefers verified native structured input and a separate instruction channel, and falls back to an equivalent canonical text envelope. The Executor never becomes the controlling Agent or recursively delegates its Job.
 
 ## Quickstart
 

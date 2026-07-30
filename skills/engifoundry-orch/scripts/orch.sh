@@ -144,7 +144,12 @@ check_package() {
   if [ -s "$directory/package.config.json" ]; then mode="$(read_json_string "$directory/package.config.json" executionMode)"; fi
   case "$mode" in
     direct)
-      grep -Eq '"status"[[:space:]]*:[[:space:]]*"(in-progress|completed|blocked)"' "$directory/package.config.json" || errors="$errors invalid-direct-status"
+      direct_status="$(read_json_string "$directory/package.config.json" status)"
+      case "$direct_status" in in-progress|verifying|completed|blocked) ;; *) errors="$errors invalid-direct-status" ;; esac
+      if ! grep -Eq '"verificationRef"[[:space:]]*:[[:space:]]*(null|"[^"]+")' "$directory/package.config.json"; then
+        if [ "$direct_status" != completed ] || ! grep -Eq '"schemaVersion"[[:space:]]*:[[:space:]]*2' "$directory/package.config.json"; then errors="$errors missing-direct-verification-ref"; fi
+      fi
+      if [ "$direct_status" = completed ] && ! grep -Eq '"verificationRef"[[:space:]]*:[[:space:]]*"[^"]+"' "$directory/package.config.json" && ! grep -Eq '"schemaVersion"[[:space:]]*:[[:space:]]*2' "$directory/package.config.json"; then errors="$errors completed-direct-without-verification"; fi
       [ -s "$directory/jobs/JOB-001/job.md" ] || errors="$errors missing-job-md"
       [ ! -e "$directory/summary.md" ] || errors="$errors direct-summary-not-allowed"
       [ ! -e "$directory/jobs/JOB-001/job.config.json" ] || errors="$errors direct-job-config-not-allowed"
@@ -240,15 +245,21 @@ if [ "$action" = "create-direct" ]; then
   cat > "$directory/jobs/JOB-001/job.md" <<EOF
 # JOB-001
 
+## Requirement
+
 $title
+
+## Acceptance Boundary
+
+Satisfy the stated requirement without unrelated scope changes, using task-appropriate evidence.
 EOF
   cat > "$directory/package.config.json" <<EOF
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "phaseId": "$phase_id",
   "packageId": "$package_id",
   "executionMode": "direct",
-  "execution": {"status": "in-progress"},
+  "execution": {"status": "in-progress", "verificationRef": null},
   "jobs": [
     {"jobId": "JOB-001", "status": "in-progress", "goalRef": "jobs/JOB-001/job.md", "evidenceRefs": []}
   ]

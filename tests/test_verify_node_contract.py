@@ -8,18 +8,32 @@ CONTRACT = ROOT / "skills" / "engifoundry-verify" / "references" / "contracts.md
 
 
 class VerifyNodeContractTests(unittest.TestCase):
-    def test_verify_is_package_goal_only(self):
+    def test_verify_supports_direct_closure_and_package_goal(self):
         content = SKILL.read_text()
+        self.assertIn("mandatory final requirement-contract acceptance gate", content)
+        self.assertIn("Qualified", content)
+        self.assertIn("No drift", content)
+        self.assertIn("Acceptable", content)
         self.assertIn("verifies the complete PAK goal rather than individual Job steps", content)
         self.assertIn("execution.status: jobs-completed", content)
 
-    def test_success_is_available_not_accepted(self):
+    def test_result_semantics_are_mode_specific(self):
         skill = SKILL.read_text()
         contract = CONTRACT.read_text()
-        self.assertIn("Never write `pass`", skill)
+        self.assertIn("For Package verification, never write `pass`", skill)
+        self.assertIn("`verified`: every requirement is satisfied", skill)
+        self.assertIn("this is final acceptance", skill)
         self.assertIn("verified-available", contract)
         self.assertNotIn('"result": "pass"', contract)
         self.assertIn("This is not approval or delivery", contract)
+
+    def test_direct_test_and_review_are_evidence_choices(self):
+        content = SKILL.read_text()
+        self.assertIn("Test is evidence, not a mandatory ritual", content)
+        self.assertIn("real runtime, emulator, device", content)
+        self.assertIn("focused unit or regression test", content)
+        self.assertIn("optional direct Review", content)
+        self.assertIn("Review absence is never a gap", content)
 
     def test_record_is_immutable_and_minimal(self):
         content = CONTRACT.read_text()

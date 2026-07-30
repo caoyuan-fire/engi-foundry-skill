@@ -11,14 +11,18 @@ When `./engifoundry.config.json` exists, this Router must be loaded before runti
 
 Read the configured Initialization record before applying runtime contracts. An Init interaction already active in the current conversation continues under the Init Lock. Otherwise, when initialization is not `complete`, an explicit request to use EngiFoundry for other work receives the incomplete fact and cannot use runtime contracts; only an explicit request to continue or complete initialization makes the Agent read Init. A request that does not explicitly ask for EngiFoundry proceeds normally without EngiFoundry runtime contracts.
 
+## Executor Worker Mode
+
+An input carrying protocol `engifoundry.executor-task/v1` is a delegated Executor task, not a controlling-session request. Treat its declared `role: executor-worker`, `controllerOwned: true`, `delegationDepth: 1`, and `childAgentBudget: 0` as a hard identity boundary. Execute only its referenced Job contract and return its required handback. Runtime contract selection, project-state routing, Executor, Reviewer, subagent, or Agent CLI invocation, control-record changes, and controlling-Agent behavior are forbidden in this mode. This rule applies whether the envelope arrives through native structured input, a system/instruction channel, or the canonical plain-text wrapper.
+
 ## Node Contracts
 
 | Contract | Responsibility | Project-owned inputs | Recorded result facts | Possible next contracts |
 | --- | --- | --- | --- | --- |
 | `engifoundry-init` | Create, migrate, or modify the EngiFoundry scaffold and preferences. | Current or legacy scaffold, Initialization, Executor, and Workflow configs. | `complete` or `cancelled`. | Any runtime contract selected by the Agent after completion. |
 | `engifoundry-orch` | Create a minimal direct PAK or create and revise complete Package contracts. | Phase index, Roadmaps, PAK and Job contracts. | Recorded `direct`, `ready`, one appended Job, explicit draft, `discarded`, or factual `blocked`. | Minimal PAK direct action; `engifoundry-exec` for a ready Package PAK. |
-| `engifoundry-exec` | Execute and Review ordered Job steps. | PAK and Job contracts, Executor and Workflow configs, Job results and Reviews. | `jobs-completed` or factual `blocked`. | `engifoundry-verify`; after user authorization, `engifoundry-orch` for a required contract revision. |
-| `engifoundry-verify` | Synthesize completed Job conclusions and current evidence against the complete PAK contract. | PAK acceptance criteria, required artifacts, Job results and Reviews. | `verified-available`, one `extension-required`, `rejected`, or factual `blocked`. | `engifoundry-deliver`; `engifoundry-orch` for the single appended Job; terminal rejection or block. |
+| `engifoundry-exec` | Use the configured Executor to execute and Review ordered heavyweight Package Job steps. | PAK and Job contracts, Executor and Workflow configs, Job results and Reviews. | `jobs-completed` or factual `blocked`. | `engifoundry-verify`; after user authorization, `engifoundry-orch` for a required contract revision. |
+| `engifoundry-verify` | Apply the mandatory closure gate: accept a direct requirement contract, or synthesize Package evidence against the complete PAK contract. | Direct requirement and execution evidence, or Package acceptance criteria, artifacts, Job results, and Reviews. | Direct `verified`, `rework-required`, or factual `blocked`; Package `verified-available`, one `extension-required`, `rejected`, or factual `blocked`. | Direct completion or controlling-Agent correction; `engifoundry-deliver`; `engifoundry-orch` for the single appended Job; terminal rejection or block. |
 | `engifoundry-deliver` | Apply automation preferences to available verification and close delivery. | Verify evidence and Workflow config. | Delivery complete, approval pause, rejection, or factual `blocked`. | `engifoundry-exec` for rejected acceptance requiring implementation rework; `engifoundry-orch` when rejection changes the contract; terminal. |
 
 ## State Signals
@@ -27,7 +31,10 @@ Read the configured Initialization record before applying runtime contracts. An 
 | --- | --- |
 | Initialization is incomplete or preferences are being changed. | `engifoundry-init` |
 | A new actionable request has no PAK. | `engifoundry-orch` for Audit and PAK allocation. |
-| A PAK declares `executionMode: direct`. | Minimal PAK direct action under Group Rules. |
+| A PAK declares `executionMode: direct` and its Job is incomplete. | Minimal PAK direct action under Group Rules. |
+| A direct Job has implementation output and current evidence but no successful verification. | `engifoundry-verify` for mandatory closure. |
+| Direct verification records `rework-required`. | Controlling-Agent bounded correction, then `engifoundry-verify` again. |
+| Direct verification records `verified`. | Mark direct execution `completed`; terminal. |
 | No applicable ready PAK exists, or an authorized contract revision is needed. | `engifoundry-orch` |
 | A ready PAK has incomplete or rework Jobs. | `engifoundry-exec` |
 | A Job is `approval-pending`. | `engifoundry-exec` |
@@ -54,7 +61,7 @@ The Agent selects, combines, and rereads the Skill contracts needed to complete 
 
 ## PAK Mode
 
-Every current PAK declares `executionMode` as `direct`, `package`, or `migration`; mode is never inferred from record structure. A missing mode is valid only for a provenance-confirmed migrated legacy record. `direct` uses its minimal PAK record without packaged Nodes. `package` uses recorded state signals. Migration PAKs are historical, preserved without runtime Review, challenge, or routing.
+Every current PAK declares `executionMode` as `direct`, `package`, or `migration`; mode is never inferred from record structure. A missing mode is valid only for a provenance-confirmed migrated legacy record. `direct` uses its minimal PAK record without Package planning, Exec, or Deliver, but always closes through Verify. `package` uses recorded state signals. Migration PAKs are historical, preserved without runtime Review, challenge, or routing.
 
 ## Repository Boundary
 
@@ -68,13 +75,15 @@ When packaged work pauses before completion because user or external input is re
 
 The current authorized contract is the controlling standard. Continue whenever observed reality can still be reconciled with it through permitted work. A pause or `blocked` conclusion requires objective evidence that reconciliation is impossible within the current contract, or that a user or external fact explicitly required by the contract is currently unavailable. Difficulty, uncertainty, failed attempts, Review count, implementation preference, or the absence of an immediately known solution never establishes an interruption.
 
-Quality improvement remains a Review goal within the contract's recorded operating assumptions, project baseline rules, and observed evidence. Scale, concurrency, threat, availability, or usage scenarios outside those boundaries cannot become blocking unless evidence shows that a recorded assumption is false or a material risk is reachable inside the declared boundary.
+Quality improvement remains a Package Review goal within the contract's recorded operating assumptions, project baseline rules, and observed evidence. Direct Review follows its bounded requirement-first profile. Scale, concurrency, threat, availability, or usage scenarios outside those boundaries cannot become blocking unless evidence shows that a recorded assumption is false or a material risk is reachable inside the declared boundary.
 
-Whenever the Agent applies EngiFoundry to engineering work, including a `direct` classification, it uses test-first development for behavior changes when feasible, debugs from reproduced evidence, uses Review in fresh context only when the applicable contract explicitly requires it, and obtains fresh task-appropriate verification before claiming completion. Package records add structure; they do not create these quality requirements.
+For `direct`, keep execution maximally light while enforcing a hard closure gate. The controlling Agent implements the bounded requirement itself and decides whether any Test or fresh-context Review is useful. Review is permitted but never mandatory merely because the task is direct. Test selection follows the task: for example, behavior or UI work may require real runtime or device evidence, while a deterministic path bug may be best proved by a focused unit test. TDD applies only when the task explicitly requires it or test-first work is genuinely necessary to establish the behavior boundary. Before delivery, Verify is mandatory and must prove that the requirement is satisfied, the implementation has not drifted from authorized scope, and the result is acceptably evidenced. A light process never relaxes this closure requirement.
+
+For `package`, apply its recorded engineering discipline, Review decisions, and full Verify and Deliver contracts. Package structure carries the additional controls justified by heavyweight work.
 
 ## Supporting Skills
 
-`engifoundry-audit`, `engifoundry-review`, and `engifoundry-docs` are reusable EngiFoundry rules rather than Nodes. Docs applies only when the user explicitly requests a detailed human-readable document from project records. Runtime contracts state when supporting rules apply and how the Agent continues from recorded facts. Minimal PAK direct action is a declared non-Node destination after Orch records it.
+`engifoundry-audit`, `engifoundry-review`, and `engifoundry-docs` are reusable EngiFoundry rules rather than Nodes. Docs applies only when the user explicitly requests a detailed human-readable document from project records. Runtime contracts state when supporting rules apply and how the Agent continues from recorded facts. Minimal PAK direct action is a declared non-Node destination after Orch records it; its mandatory final Verify remains a Node closure gate.
 
 ## External Skill Routes
 

@@ -17,6 +17,12 @@ When no eligible fresh-context mechanism is actually available after inspecting 
 
 Read `./engifoundry.config.json`, the project-owned workspace guide, [contracts.md](references/contracts.md), the complete subject, its applicable requirements and contracts, and the evidence needed to assess it. Do not rely on handback summaries when primary evidence is available.
 
+## Direct Review Profile
+
+For a `direct` PAK, Review is optional and the controlling Agent alone decides whether its concrete risk or evidence uncertainty justifies the overhead. When arranged, keep Review bounded to the authorized requirement, actual changed subject, task-appropriate evidence, obvious correctness failures, and reachable material risk. The first priority is whether the requested result is satisfied and suitable for final Verify.
+
+Do not impose Package planning completeness, broad quality uplift, TDD, extra Test matrices, preferred implementation, style cleanup, optional refactoring, or speculative scenarios on direct work. Record the minimum useful conclusion and evidence. A direct Review may identify correctable work before Verify, but its absence never blocks direct closure; Verify remains mandatory.
+
 ## Review
 
 Inspect applicable contract and material-risk concerns:

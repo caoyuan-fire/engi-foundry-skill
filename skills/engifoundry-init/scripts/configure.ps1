@@ -16,7 +16,12 @@
   [string]$Command = "",
   [string]$Model = "",
   [string]$Usage = "",
-  [string]$Reason = ""
+  [string]$Reason = "",
+  [string]$InputMode = "",
+  [string]$InputTransport = "",
+  [string]$RoleChannel = "",
+  [string]$SchemaEnforced = "",
+  [string]$OutputMode = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -221,9 +226,9 @@ function Emit-Choice {
   param([string]$Role, [string]$Warning = "")
   $options = Get-Options $Role
   $prompt = if ($Locale -like "zh*") {
-    if ($Role -eq "executor") { "请选择参与协作执行的 Agent CLI：" } else { "请选择参与独立审查的 Agent CLI：" }
+    if ($Role -eq "executor") { "请选择仅用于重任务协作执行的 Agent CLI：" } else { "请选择用于重任务独立审查，以及轻任务按需审查的 Agent CLI：" }
   } else {
-    if ($Role -eq "executor") { "Choose the Agent CLI that will collaborate on execution:" } else { "Choose the Agent CLI that will perform independent review:" }
+    if ($Role -eq "executor") { "Choose the Agent CLI used only for heavyweight task execution:" } else { "Choose the Agent CLI for heavyweight independent Review and optional light-task Review:" }
   }
   $context = if ($State.mode -eq "modify") {
     if ($Locale -like "zh*") { "这是 EngiFoundry 配置修改流程；提交最后一个答案前，当前配置保持生效。" }
@@ -263,16 +268,28 @@ function Emit-AgentAction {
   })
 }
 
+function Emit-CapabilityAction {
+  Emit-Json ([ordered]@{
+    schemaVersion = 1; status = "agent-action-required"; mode = $State.mode
+    action = [ordered]@{
+      type = "probe-executor-input-capabilities"; subject = "executor"
+      executorId = $State.executor.executorId; command = $State.executor.command
+      model = $State.executor.model; usage = $State.executor.usage
+      requiredFallback = "text-envelope"; returnQuestionId = "reviewer.choice"
+    }
+  })
+}
+
 function Emit-Workflow {
   param([string]$Phase)
   if ($Phase -eq "automation") {
     $id = "workflow.automation"
-    $prompt = if ($Locale -like "zh*") { "请选择任务流程的自动化程度：" } else { "Choose how automatically the task workflow should advance:" }
-    $labels = if ($Locale -like "zh*") { @("逐项审批（每个 Job 执行结论、实际发生的 Review 结果及最终 PAK Verify 结果都需要审批）", "仅最终审批（自动推进 Job 与实际需要的 Review，只在 Deliver 前审批最终 PAK Verify 结果，推荐）", "全自动（自动推进 Job、实际需要的 Review、PAK Verify 和 Deliver）") } else { @("Approve each step (approve every Job conclusion, any actual Review result, and the final PAK Verify result)", "Final approval only (advance Jobs and required Reviews automatically, then approve the final PAK Verify result before Deliver; recommended)", "Full auto (advance Jobs, required Reviews, PAK Verify, and Deliver automatically)") }
+    $prompt = if ($Locale -like "zh*") { "请选择重任务流程的自动化程度：" } else { "Choose how automatically heavyweight task workflows should advance:" }
+    $labels = if ($Locale -like "zh*") { @("逐项审批（重任务的每个 Job 执行结论、实际 Review 结果及最终 PAK Verify 结果都需要审批）", "仅最终审批（自动推进重任务 Job 与所需 Review，只在 Deliver 前审批最终 PAK Verify 结果，推荐）", "全自动（自动推进重任务 Job、所需 Review、PAK Verify 和 Deliver）") } else { @("Approve each step (approve every heavyweight Job conclusion, actual Review result, and final PAK Verify result)", "Final approval only (advance heavyweight Jobs and required Reviews, then approve the final PAK Verify result before Deliver; recommended)", "Full auto (advance heavyweight Jobs, required Reviews, PAK Verify, and Deliver automatically)") }
   } else {
     $id = "workflow.action-preference"
     $prompt = if ($Locale -like "zh*") { "请选择你偏好的任务处理方式：" } else { "Choose your preferred way to handle tasks:" }
-    $labels = if ($Locale -like "zh*") { @("优先完整编制（存在有独立目标、验收或审查价值的拆分单元时优先完整编制）", "平衡模式（多个可独立验收单元、显著依赖风险、委派或交接时完整编制，推荐）", "优先直接执行（默认极简执行；仅在完整编制具有明确拆分、审查或风险控制价值时升级）") } else { @("Package first (fully plan work when decomposition units have independent goals, acceptance, or Review value)", "Balanced (fully plan independently acceptable units, material dependency risk, delegation, or handoff; recommended)", "Direct first (use minimal execution by default; upgrade only for demonstrable decomposition, Review, or risk-control value)") }
+    $labels = if ($Locale -like "zh*") { @("优先完整编制（存在独立目标、验收、委派或风险控制价值时优先按重任务编制；轻任务仍由主控直接执行、按需 Review 并强制 Verify）", "平衡模式（有独立验收单元、显著依赖风险、委派或交接时按重任务编制；其余轻任务极简执行并强制 Verify，推荐）", "优先直接执行（默认由主控极简执行，不用 Executor、按需 Review；仅在确有重任务价值时升级，但始终强制 Verify）") } else { @("Package first (fully plan heavyweight work with independent goals, acceptance, delegation, or risk-control value; light work stays controlling-Agent direct with optional Review and mandatory Verify)", "Balanced (package independent acceptance units, material dependency risk, delegation, or handoff; keep other work maximally light with mandatory Verify; recommended)", "Direct first (use controlling-Agent minimal execution without Executor and with optional Review; upgrade only for clear heavyweight value, but always require Verify)") }
   }
   $options = for ($index = 0; $index -lt 3; $index++) {
     [ordered]@{ id = "$($index + 1)"; displayNumber = $index + 1; label = $labels[$index]; behavior = "select-value" }
@@ -288,6 +305,7 @@ function Emit-Current {
     "executor-choice" { Emit-Choice "executor" }
     "executor-custom" { Emit-Custom "executor" }
     "executor-resolve" { Emit-AgentAction "executor" }
+    "executor-probe" { Emit-CapabilityAction }
     "reviewer-choice" { Emit-Choice "reviewer" }
     "reviewer-custom" { Emit-Custom "reviewer" }
     "reviewer-resolve" { Emit-AgentAction "reviewer" }
@@ -353,38 +371,38 @@ function Commit-Configuration {
   $State.phase = "complete"; $State.revision++; Save-State $State
   if ($Locale -like "zh*") {
     $automationLabel = switch ($State.automationMode) {
-      "job-approval" { "逐项审批（每个 Job 执行结论、实际发生的 Review 结果及最终 PAK Verify 结果都需要审批）" }
-      "package-approval" { "仅最终审批（自动推进 Job 与实际需要的 Review，只在 Deliver 前审批最终 PAK Verify 结果，推荐）" }
-      "full-auto" { "全自动（自动推进 Job、实际需要的 Review、PAK Verify 和 Deliver）" }
+      "job-approval" { "逐项审批（重任务的每个 Job 执行结论、实际 Review 结果及最终 PAK Verify 结果都需要审批）" }
+      "package-approval" { "仅最终审批（自动推进重任务 Job 与所需 Review，只在 Deliver 前审批最终 PAK Verify 结果，推荐）" }
+      "full-auto" { "全自动（自动推进重任务 Job、所需 Review、PAK Verify 和 Deliver）" }
     }
     $actionLabel = switch ($State.actionPreference) {
-      "package-first" { "优先完整编制（存在有独立目标、验收或审查价值的拆分单元时优先完整编制）" }
-      "balanced" { "平衡模式（多个可独立验收单元、显著依赖风险、委派或交接时完整编制，推荐）" }
-      "direct-first" { "优先直接执行（默认极简执行；仅在完整编制具有明确拆分、审查或风险控制价值时升级）" }
+      "package-first" { "优先完整编制（存在独立目标、验收、委派或风险控制价值时优先按重任务编制；轻任务仍由主控直接执行、按需 Review 并强制 Verify）" }
+      "balanced" { "平衡模式（有独立验收单元、显著依赖风险、委派或交接时按重任务编制；其余轻任务极简执行并强制 Verify，推荐）" }
+      "direct-first" { "优先直接执行（默认由主控极简执行，不用 Executor、按需 Review；仅在确有重任务价值时升级，但始终强制 Verify）" }
     }
     $lines = @(
-      "协作执行 Agent CLI：$($State.executor.label)",
-      "独立审查 Agent CLI：$($State.reviewer.label)",
-      "任务流程自动化程度：$automationLabel",
+      "重任务执行 Agent CLI：$($State.executor.label)",
+      "独立审查 Agent CLI（轻任务按需）：$($State.reviewer.label)",
+      "重任务流程自动化程度：$automationLabel",
       "任务处理方式：$actionLabel"
     )
     $message = if ($State.mode -eq "initialize") { "🎉 EngiFoundry 初始化完成。" } else { "EngiFoundry 配置修改完成。" }
   }
   else {
     $automationLabel = switch ($State.automationMode) {
-      "job-approval" { "Approve each step (approve every Job conclusion, any actual Review result, and the final PAK Verify result)" }
-      "package-approval" { "Final approval only (advance Jobs and required Reviews automatically, then approve the final PAK Verify result before Deliver; recommended)" }
-      "full-auto" { "Full auto (advance Jobs, required Reviews, PAK Verify, and Deliver automatically)" }
+      "job-approval" { "Approve each step (approve every heavyweight Job conclusion, actual Review result, and final PAK Verify result)" }
+      "package-approval" { "Final approval only (advance heavyweight Jobs and required Reviews, then approve the final PAK Verify result before Deliver; recommended)" }
+      "full-auto" { "Full auto (advance heavyweight Jobs, required Reviews, PAK Verify, and Deliver automatically)" }
     }
     $actionLabel = switch ($State.actionPreference) {
-      "package-first" { "Package first (fully plan work when decomposition units have independent goals, acceptance, or Review value)" }
-      "balanced" { "Balanced (fully plan independently acceptable units, material dependency risk, delegation, or handoff; recommended)" }
-      "direct-first" { "Direct first (use minimal execution by default; upgrade only for demonstrable decomposition, Review, or risk-control value)" }
+      "package-first" { "Package first (fully plan heavyweight work with independent goals, acceptance, delegation, or risk-control value; light work stays controlling-Agent direct with optional Review and mandatory Verify)" }
+      "balanced" { "Balanced (package independent acceptance units, material dependency risk, delegation, or handoff; keep other work maximally light with mandatory Verify; recommended)" }
+      "direct-first" { "Direct first (use controlling-Agent minimal execution without Executor and with optional Review; upgrade only for clear heavyweight value, but always require Verify)" }
     }
     $lines = @(
-      "Execution Agent CLI: $($State.executor.label)",
-      "Independent Review Agent CLI: $($State.reviewer.label)",
-      "Workflow automation: $automationLabel",
+      "Heavyweight execution Agent CLI: $($State.executor.label)",
+      "Independent Review Agent CLI (optional for light work): $($State.reviewer.label)",
+      "Heavyweight workflow automation: $automationLabel",
       "Task handling: $actionLabel"
     )
     $message = if ($State.mode -eq "initialize") { "🎉 EngiFoundry initialization is complete." } else { "EngiFoundry configuration update is complete." }
@@ -414,7 +432,7 @@ if ($Action -eq "answer") {
           usage = $option.usage; source = $option.source
         }
         $State[$role] = $selection
-        $State.phase = if ($role -eq "executor") { "reviewer-choice" } else { "automation" }
+        $State.phase = if ($role -eq "executor") { "executor-probe" } else { "automation" }
       }
       $State.revision++; Save-State $State; Emit-Current
     }
@@ -440,6 +458,28 @@ if ($Action -eq "answer") {
 }
 
 if ($Action -eq "resolve") {
+  if ($State.phase -eq "executor-probe") {
+    if ($ResolutionStatus -eq "unconfirmed") {
+      $InputMode = "text-envelope"; $InputTransport = "argument"; $RoleChannel = "prompt"
+      $SchemaEnforced = "false"; $OutputMode = "text"
+    }
+    elseif ($ResolutionStatus -eq "confirmed") {
+      if ($InputMode -notin @("structured-json", "text-envelope")) { Emit-Invalid "invalid-input-mode" }
+      if ($InputTransport -notin @("argument", "stdin")) { Emit-Invalid "invalid-input-transport" }
+      if ($RoleChannel -notin @("system", "prompt")) { Emit-Invalid "invalid-role-channel" }
+      if ($SchemaEnforced -notin @("true", "false")) { Emit-Invalid "invalid-schema-enforced" }
+      if ($OutputMode -notin @("json", "stream-json", "text")) { Emit-Invalid "invalid-output-mode" }
+      if ($Usage) { $State.executor.usage = $Usage }
+      if ($InputMode -eq "structured-json" -and $State.executor.usage -notlike "*{task}*") { Emit-Invalid "structured-usage-missing-task" }
+      if ($InputMode -eq "text-envelope" -and $State.executor.usage -notlike "*{prompt}*") { Emit-Invalid "text-usage-missing-prompt" }
+    }
+    else { Emit-Invalid "missing-resolution-status" }
+    $State.executor["capabilities"] = [ordered]@{
+      inputMode = $InputMode; inputTransport = $InputTransport; roleChannel = $RoleChannel
+      schemaEnforced = ($SchemaEnforced -eq "true"); outputMode = $OutputMode
+    }
+    $State.phase = "reviewer-choice"; $State.revision++; Save-State $State; Emit-Current
+  }
   if ($State.phase -notin @("executor-resolve", "reviewer-resolve")) {
     Emit-Invalid "resolution-not-expected"
   }
@@ -459,6 +499,6 @@ if ($Action -eq "resolve") {
     modelMode = $(if ($Model) { "pinned" } else { "cli-default" }); model = $Model
     originalDescription = $State.customDescription; usage = $Usage; source = "custom"
   }
-  $State.phase = if ($role -eq "executor") { "reviewer-choice" } else { "automation" }
+  $State.phase = if ($role -eq "executor") { "executor-probe" } else { "automation" }
   $State.revision++; Save-State $State; Emit-Current
 }

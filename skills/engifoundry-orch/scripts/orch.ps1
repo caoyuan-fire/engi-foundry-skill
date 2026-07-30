@@ -137,7 +137,9 @@ function Test-Package {
     if (-not (Test-Path -LiteralPath $jobMd -PathType Leaf)) { $errors.Add("missing-job-md") }
     if (Test-Path -LiteralPath (Join-Path $directory "summary.md")) { $errors.Add("direct-summary-not-allowed") }
     if (Test-Path -LiteralPath (Join-Path $directory "jobs/JOB-001/job.config.json")) { $errors.Add("direct-job-config-not-allowed") }
-    if ($package.execution.status -notin @("in-progress", "completed", "blocked")) { $errors.Add("invalid-direct-status") }
+    if ($package.execution.status -notin @("in-progress", "verifying", "completed", "blocked")) { $errors.Add("invalid-direct-status") }
+    if ($null -eq $package.execution.PSObject.Properties["verificationRef"] -and -not ($package.schemaVersion -eq 2 -and $package.execution.status -eq "completed")) { $errors.Add("missing-direct-verification-ref") }
+    if ($package.schemaVersion -ne 2 -and $package.execution.status -eq "completed" -and [string]::IsNullOrWhiteSpace([string]$package.execution.verificationRef)) { $errors.Add("completed-direct-without-verification") }
     if ($errors.Count -gt 0) { return [ordered]@{ status = "invalid"; reason = "package-check-failed"; details = @($errors) } }
     return [ordered]@{ status = "ok"; phaseId = $PhaseId; packageId = $PackageId; executionMode = "direct"; jobCount = 1 }
   }
@@ -243,13 +245,14 @@ if ($Action -eq "create-direct") {
   $directory = Join-Path $PhaseDirectory $PackageId
   $jobDirectory = Join-Path $directory "jobs/JOB-001"
   New-Item -ItemType Directory -Force -Path $jobDirectory | Out-Null
-  [IO.File]::WriteAllText((Join-Path $jobDirectory "job.md"), "# JOB-001$([Environment]::NewLine)$([Environment]::NewLine)$Title$([Environment]::NewLine)", [Text.UTF8Encoding]::new($false))
+  $jobText = "# JOB-001$([Environment]::NewLine)$([Environment]::NewLine)## Requirement$([Environment]::NewLine)$([Environment]::NewLine)$Title$([Environment]::NewLine)$([Environment]::NewLine)## Acceptance Boundary$([Environment]::NewLine)$([Environment]::NewLine)Satisfy the stated requirement without unrelated scope changes, using task-appropriate evidence.$([Environment]::NewLine)"
+  [IO.File]::WriteAllText((Join-Path $jobDirectory "job.md"), $jobText, [Text.UTF8Encoding]::new($false))
   Write-Json (Join-Path $directory "package.config.json") ([ordered]@{
-    schemaVersion = 2
+    schemaVersion = 3
     phaseId = $PhaseId
     packageId = $PackageId
     executionMode = "direct"
-    execution = [ordered]@{ status = "in-progress" }
+    execution = [ordered]@{ status = "in-progress"; verificationRef = $null }
     jobs = @([ordered]@{ jobId = "JOB-001"; status = "in-progress"; goalRef = "jobs/JOB-001/job.md"; evidenceRefs = @() })
   })
   Rebuild-PhasePackages $PhaseDirectory

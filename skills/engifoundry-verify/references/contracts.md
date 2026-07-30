@@ -1,6 +1,17 @@
 # Verify Contracts
 
-## State Meanings
+## Direct State Meanings
+
+| Direct execution status | Current fact |
+| --- | --- |
+| `in-progress` | The controlling Agent is implementing or correcting the concise requirement. |
+| `verifying` | Implementation output exists and mandatory closure is being evaluated. |
+| `completed` | The latest attached direct Verify record is `verified`; the requirement is finally accepted. |
+| `blocked` | An objective unavailable requirement prevents implementation or acceptance. |
+
+Every direct conclusion attaches an immutable record as `execution.verificationRef`. `rework-required` returns execution to `in-progress`; it is a Verify result rather than a durable execution status.
+
+## Package State Meanings
 
 | Package execution status | Current fact |
 | --- | --- |
@@ -21,7 +32,42 @@ Every concluded state attaches an immutable record as `execution.verificationRef
 
 Allocate `VERIFY-*` monotonically. Never overwrite or renumber an earlier attempt.
 
-## Common Record
+## Direct Verified Record
+
+```json
+{
+  "schemaVersion": 1,
+  "phaseId": "PHASE-001",
+  "packageId": "PAK-001",
+  "verificationId": "VERIFY-001",
+  "executionMode": "direct",
+  "result": "verified",
+  "criteria": [
+    {
+      "criterion": "The requested path bug is fixed without unrelated changes.",
+      "status": "satisfied",
+      "evidenceRefs": ["JOB-001:output", "check:CHECK-001"]
+    }
+  ],
+  "closure": {
+    "qualified": true,
+    "noDrift": true,
+    "acceptable": true
+  },
+  "checks": [
+    {
+      "checkId": "CHECK-001",
+      "name": "focused-path-regression",
+      "method": "Run the focused unit test for the corrected path boundary.",
+      "status": "succeeded"
+    }
+  ]
+}
+```
+
+Omit `checks` when existing fresh evidence already proves the criterion. An actual optional Review may appear in `evidenceRefs`; its absence needs no explanation. A direct `rework-required` record identifies only the unsatisfied criterion, evidence, and bounded correction needed. A direct `blocked` record identifies the objective unavailable fact and attempted alternative evidence.
+
+## Package Common Record
 
 Every result records each PAK criterion exactly once, current evidence references, Review risk dispositions relevant to the goal, and only checks added by Verify itself. A check records a reproducible command or concise method. Evidence references point to durable outputs rather than copied logs.
 

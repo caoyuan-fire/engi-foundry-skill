@@ -8,6 +8,12 @@ CONTRACT = ROOT / "skills" / "engifoundry-exec" / "references" / "contracts.md"
 
 
 class ExecContractTests(unittest.TestCase):
+    def test_executor_is_heavyweight_package_only(self):
+        content = SKILL.read_text()
+        self.assertIn("heavyweight `package` PAK", content)
+        self.assertIn("direct` PAK is light work performed by the controlling Agent", content)
+        self.assertIn("never enters Exec or uses the configured Executor", content)
+
     def test_skill_preserves_four_engineering_disciplines(self):
         content = SKILL.read_text()
         for rule in ("TDD", "Systematic debugging", "Review", "Verification before completion"):
@@ -89,6 +95,25 @@ class ExecContractTests(unittest.TestCase):
         self.assertIn("verified invocation", content)
         self.assertIn("Run bounded work from the project root", content)
         self.assertIn("running or quiet process is not unavailable", content)
+
+    def test_executor_protocol_locks_worker_identity_and_zero_delegation(self):
+        skill = SKILL.read_text()
+        contract = CONTRACT.read_text()
+        for value in (
+            "engifoundry.executor-task/v1",
+            "executor-worker",
+            '"controllerOwned": true',
+            '"delegationDepth": 1',
+            '"childAgentBudget": 0',
+            "ENGIFOUNDRY_EXECUTOR_TASK_V1",
+            "structured-json",
+            "text-envelope",
+        ):
+            self.assertIn(value, skill + contract)
+        self.assertIn('"delegated": false', contract)
+        self.assertIn('"controlActions": []', contract)
+        self.assertIn("executor-role-violation", skill)
+        self.assertIn("Never repair the prompt ad hoc", skill)
 
     def test_exec_reads_complete_executor_contract_and_obeys_gate(self):
         content = SKILL.read_text()

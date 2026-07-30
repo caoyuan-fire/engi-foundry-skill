@@ -15,7 +15,7 @@ The Agent applies this contract to turn a task goal into execution input. While 
 
 For a new actionable task not already bound to a PAK or Job, read `engifoundry-audit` and classify the task facts:
 
-- `direct`: create the minimal PAK and one Job record, then the controlling Agent continues under Router Group Rules.
+- `direct`: create the minimal PAK and one Job requirement contract, then the controlling Agent implements it under Router Group Rules and closes it through Verify.
 - `package`: the Agent applies this contract to create execution input.
 - `blocked`: the available facts do not support safe direct action or packaging.
 
@@ -25,7 +25,7 @@ Do not re-audit explicit continuation of an existing PAK or Job.
 
 ## Direct Record
 
-For `direct`, allocate one PAK and `JOB-001`, write the concise goal in `job.md`, and record only the current status and evidence references in `package.config.json`. Before reporting completion, update both execution and Job status to `completed` and attach concise evidence references. The sparse structure is complete for its mode and does not trigger Planning Review, Exec delegation, Verify, or Deliver.
+For `direct`, allocate one PAK and `JOB-001`, write the concise authorized requirement and acceptance boundary in `job.md`, and record only current status, evidence references, and `execution.verificationRef` in `package.config.json`. The controlling Agent performs the work without Executor delegation, selects only task-appropriate Test evidence, and may arrange a bounded Review when it has concrete value. After implementation, set the Job to `completed` and execution to `verifying`; Verify is mandatory. Only a direct Verify result of `verified` permits execution status `completed`. The sparse structure is complete for its mode and does not trigger Planning Review, Exec delegation, Package verification extensions, or Deliver.
 
 ## Package Orchestration
 
@@ -64,6 +64,6 @@ The helpers handle only allocation and skeleton creation. Fill every semantic fi
 
 ## Continuation
 
-For `direct`, the recorded minimal PAK lets the controlling Agent act. For a `package` endpoint that includes implementation or delivery, a `ready` PAK is the fact that lets the Agent read Exec. A recorded appended Job also lets Exec continue. A bounded orchestration request ends with its recorded fact.
+For `direct`, the recorded minimal PAK lets the controlling Agent act, and completed implementation evidence lets it read Verify for mandatory closure. For a `package` endpoint that includes implementation or delivery, a `ready` PAK is the fact that lets the Agent read Exec. A recorded appended Job also lets Exec continue. A bounded orchestration request ends with its recorded fact.
 
 Mode-selection and dependency-simulation examples are in [examples.md](references/examples.md).

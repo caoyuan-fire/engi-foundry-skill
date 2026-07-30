@@ -20,11 +20,11 @@
     },
     "executor": {
       "$ref": "#/$defs/cliSelection",
-      "description": "The single configured implementation Executor. There is no automatic Executor order or silent fallback list."
+      "description": "The single configured implementation Executor for heavyweight Package work only. Direct light work is always performed by the controlling Agent. There is no automatic Executor order or silent fallback list."
     },
     "reviewer": {
       "$ref": "#/$defs/cliSelection",
-      "description": "The configured Reviewer mechanism. It is still eligible only when it starts in a genuinely fresh context, can inspect the complete subject and evidence, and did not produce the reviewed work."
+      "description": "The configured Reviewer mechanism for required Package Review and optional direct Review selected by the controlling Agent. It is still eligible only when it starts in a genuinely fresh context, can inspect the complete subject and evidence, and did not produce the reviewed work."
     },
     "gate": {
       "type": "object",
@@ -90,7 +90,20 @@
         },
         "usage": {
           "type": "string",
-          "description": "Verified non-interactive invocation template with a {prompt} placeholder and, when the CLI supports an explicit working-directory argument, a {workspace} placeholder. Invocation otherwise starts with the project root as its process working directory."
+          "description": "Verified non-interactive invocation template with {task} for native structured input or {prompt} for the canonical text envelope and, when supported, {workspace}. Invocation otherwise starts with the project root as its process working directory."
+        },
+        "capabilities": {
+          "type": "object",
+          "description": "Verified invocation capabilities. Required for newly configured Executors; legacy configurations without it use the canonical text-envelope fallback.",
+          "required": ["inputMode", "inputTransport", "roleChannel", "schemaEnforced", "outputMode"],
+          "properties": {
+            "inputMode": {"enum": ["structured-json", "text-envelope"]},
+            "inputTransport": {"enum": ["argument", "stdin"]},
+            "roleChannel": {"enum": ["system", "prompt"]},
+            "schemaEnforced": {"type": "boolean"},
+            "outputMode": {"enum": ["json", "stream-json", "text"]}
+          },
+          "additionalProperties": false
         }
       },
       "allOf": [

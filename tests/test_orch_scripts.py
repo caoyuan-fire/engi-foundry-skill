@@ -144,9 +144,14 @@ class OrchScriptsTests(unittest.TestCase):
             config = json.loads((package / "package.config.json").read_text())
             self.assertEqual(created["executionMode"], "direct")
             self.assertEqual(config["executionMode"], "direct")
+            self.assertEqual(config["schemaVersion"], 3)
             self.assertEqual(config["jobs"][0]["jobId"], "JOB-001")
             self.assertEqual(config["jobs"][0]["status"], "in-progress")
+            self.assertIsNone(config["execution"]["verificationRef"])
             self.assertTrue((package / "jobs" / "JOB-001" / "job.md").is_file())
+            job_text = (package / "jobs" / "JOB-001" / "job.md").read_text()
+            self.assertIn("## Requirement", job_text)
+            self.assertIn("## Acceptance Boundary", job_text)
             self.assertFalse((package / "summary.md").exists())
             self.assertFalse((package / "jobs" / "JOB-001" / "job.config.json").exists())
 
@@ -159,6 +164,33 @@ class OrchScriptsTests(unittest.TestCase):
                 "PAK-001",
             )
             self.assertEqual(checked["executionMode"], "direct")
+
+            config["execution"]["status"] = "completed"
+            (package / "package.config.json").write_text(json.dumps(config, indent=2) + "\n")
+            invalid = self.run_sh(
+                project,
+                "check",
+                "--phase-id",
+                "PHASE-001",
+                "--package-id",
+                "PAK-001",
+                expected=1,
+            )
+            self.assertIn("completed-direct-without-verification", invalid["details"])
+
+            config["execution"]["verificationRef"] = "verification/PHASE-001/PAK-001/VERIFY-001.json"
+            (package / "package.config.json").write_text(json.dumps(config, indent=2) + "\n")
+            self.assertEqual(
+                self.run_sh(
+                    project,
+                    "check",
+                    "--phase-id",
+                    "PHASE-001",
+                    "--package-id",
+                    "PAK-001",
+                )["status"],
+                "ok",
+            )
 
     def test_allocation_supports_project_paths_with_spaces(self):
         with tempfile.TemporaryDirectory(prefix="engifoundry orch ") as tmp:

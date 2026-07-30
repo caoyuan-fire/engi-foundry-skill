@@ -16,13 +16,13 @@ English documentation: [../README.md](../README.md).
 
 EngiFoundry 为 Agent 提供明确的工程契约，同时仍由 Agent 负责判断和执行：
 
-- 对边界明确、低风险的请求直接执行；
-- 对宽泛、模糊、多目标或需要交接的工作编制 Package；
+- 对边界明确、低风险的请求由主控直接执行，不使用 Executor；
+- 只对重任务 Package 使用配置的 Executor；
 - 在 `.engifoundry/` 下保存工程事实和持久产出物；
-- 使用证据验证任务目标；
-- 由新的干净上下文 Reviewer Agent Review 重要产出物。
+- 所有任务都必须通过基于证据的 Verify 完成闭环；
+- 轻任务由主控按需决定 Review，重任务则保留契约要求的 Review。
 
-工程严谨程度应随任务复杂度变化，默认不采用重型流程。
+工程严谨程度应随任务复杂度变化，默认不采用重型流程；但闭环是硬门禁，即使最轻的任务也必须在交付前证明本次执行合格、无范围漂移且可验收。
 
 ## 运行结构
 
@@ -37,11 +37,14 @@ Audit | Review | Docs
 - Router 声明可用契约、典型契约组合和已记录的状态事实。
 - Agent 根据用户目标选择并读取足够完整的契约集合。
 - Audit 判断新任务应直接执行还是编制 Package。
-- Review 是可复用规则集；只有执行范围或影响范围证明独立 Review 有价值的 Job 才使用它，每次实际 Review 仍必须采用新的干净上下文。
+- Review 是可复用规则集；轻任务 Review 可选，Package Job 则按契约决定，每次实际 Review 仍必须采用新的干净上下文。
+- 两种模式都必须 Verify。Direct Verify 是最终需求验收，Package Verify 则为 Deliver 提供证据。
 - Docs 只在用户明确要求时提炼详细人读文档。
 - 状态描述当前工程事实，不是工作流事件。
 
-每项工程执行都有 PAK 执行标识。Direct 工作只记录一个极简 Job 与状态，不进入完整 Review、Verify 或 Deliver；完整编制的 Package 工作使用典型的 Orch、Exec、Verify、Deliver 契约集合。
+每项工程执行都有 PAK 执行标识。Direct 工作只记录一个极简需求 Job，由主控执行，可按需 Review，并必须通过最终 Verify，但不进入 Exec 或 Deliver。Agent 自行选择与任务匹配的证据：UI 或交互调整可能需要实机或真实运行验证，确定性的路径 Bug 则可能需要针对性单测。完整编制的重任务 Package 使用典型的 Orch、Exec、Verify、Deliver 契约集合。
+
+每次重任务 Executor 调用都必须携带零子 Agent 预算的 Worker 身份协议。Init 会静默探测所选 Executor 的输入能力，优先使用已验证的原生结构化输入和独立指令通道，并以语义完全一致的标准文本 Envelope 兜底。Executor 不得成为主控或递归委派 Job。
 
 ## 快速开始
 

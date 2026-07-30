@@ -103,9 +103,60 @@ Each `reworkFacts` entry has this shape:
 
 Kind is `implementation` or `contract`. Store the user's actionable fact, not conversation text or a proposed solution.
 
+## Executor Task Protocol
+
+Every delegated invocation carries the same semantic envelope. Native structured input receives the JSON object directly. Plain-text input wraps the identical JSON between the exact lines `ENGIFOUNDRY_EXECUTOR_TASK_V1` and `END_ENGIFOUNDRY_EXECUTOR_TASK_V1`. A separate verified system/instruction channel, when available, carries the identity and zero-delegation rules while the structured task still repeats them.
+
+```json
+{
+  "protocol": "engifoundry.executor-task/v1",
+  "role": "executor-worker",
+  "controllerOwned": true,
+  "delegationDepth": 1,
+  "childAgentBudget": 0,
+  "jobRef": ".engifoundry/packages/PHASE-001/PAK-001/jobs/JOB-001/job.config.json",
+  "jobNarrativeRef": ".engifoundry/packages/PHASE-001/PAK-001/jobs/JOB-001/job.md",
+  "rules": {
+    "orchestration": false,
+    "agentInvocation": false,
+    "controlRecordWrites": false
+  },
+  "handback": {
+    "format": "engifoundry.executor-handback/v1"
+  }
+}
+```
+
+The controlling session fills only project-relative contract references and passes no orchestration prompt. The worker may use ordinary engineering tools required by the Job, but never another Agent CLI, Executor, Reviewer, or subagent. The worker does not read project state to choose work, change PAK or Job control JSON, arrange Review, Verify, or Deliver, or continue beyond the referenced Job.
+
+Capability selection is deterministic:
+
+- `inputMode: structured-json` uses the recorded structured `usage` template and `{task}` payload.
+- `inputMode: text-envelope` uses the recorded text `usage` template and `{prompt}` payload.
+- `roleChannel: system` places the identity lock in the verified system/instruction channel and repeats it in the task object.
+- Missing legacy capability facts select `text-envelope`, `argument`, `prompt`, and the existing `{prompt}` usage.
+
 ## Executor Handback
 
-A delegated Executor returns only:
+A delegated Executor returns only one handback object:
+
+```json
+{
+  "protocol": "engifoundry.executor-handback/v1",
+  "role": "executor-worker",
+  "jobId": "JOB-001",
+  "result": "implemented",
+  "changedAreas": [],
+  "outputs": [],
+  "delegated": false,
+  "controlActions": [],
+  "exceptions": []
+}
+```
+
+Required identity invariants are `role: executor-worker`, `delegated: false`, and an empty `controlActions`. A violation invalidates the complete handback even when code was changed successfully. The controlling session inspects actual changes and evidence before deciding bounded retry or correction.
+
+A valid delegated Executor handback contains only:
 
 - Job id and result;
 - changed areas;

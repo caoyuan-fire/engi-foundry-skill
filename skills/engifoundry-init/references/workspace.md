@@ -28,7 +28,7 @@ This file describes the EngiFoundry-owned structure in this project. It is copie
 | `./engifoundry.config.json` | The only project discovery entry. It points to project knowledge and configuration facts. |
 | `.engifoundry/workspace.md` | Project-owned guide to EngiFoundry structure and output locations. |
 | `.engifoundry/initialization.json` | Initialization progress facts maintained through the Init state scripts. |
-| `.engifoundry/executors.json` | The configured Executor and Reviewer, verified invocation templates, and mandatory execution Gates. Read it together with its `schemaRef`. |
+| `.engifoundry/executors.json` | The heavyweight-only Executor, configured Reviewer, verified invocation templates, and mandatory execution Gates. Direct light work never uses the Executor and uses the Reviewer only when the controlling Agent finds Review useful. Read it together with its `schemaRef`. |
 | `.engifoundry/contracts/executors.schema.json` | Detailed meaning of every Executor, Reviewer, and Gate field. Every declared Gate is binding. |
 | `.engifoundry/workflows.json` | Fixed delivery workflow automation and approval policy. |
 | `.engifoundry/artifacts/plans/` | Durable planning and design outputs. |

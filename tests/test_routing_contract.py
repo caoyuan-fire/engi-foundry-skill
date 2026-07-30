@@ -19,6 +19,13 @@ class RoutingContractTests(unittest.TestCase):
         self.assertNotIn("Never ", content)
         self.assertNotIn("Do not ", content)
 
+    def test_executor_worker_mode_prevents_recursive_routing(self):
+        content = ROUTER.read_text()
+        self.assertIn("## Executor Worker Mode", content)
+        self.assertIn("engifoundry.executor-task/v1", content)
+        self.assertIn("childAgentBudget: 0", content)
+        self.assertIn("controlling-Agent behavior are forbidden", content)
+
     def test_contract_continuation_is_fact_driven(self):
         orch = ORCH.read_text()
         execution = EXEC.read_text()
@@ -83,12 +90,20 @@ class RoutingContractTests(unittest.TestCase):
         self.assertIn("cannot use runtime contracts", content)
         self.assertIn("explicit request to continue or complete initialization", content)
 
-    def test_group_rules_cover_direct_work(self):
+    def test_group_rules_make_direct_light_but_closure_mandatory(self):
         content = ROUTER.read_text()
-        self.assertIn("including a `direct` classification", content)
-        for rule in ("test-first", "reproduced evidence", "Review in fresh context", "fresh task-appropriate verification"):
+        for rule in (
+            "keep execution maximally light",
+            "controlling Agent implements",
+            "Review is permitted but never mandatory",
+            "Test selection follows the task",
+            "TDD applies only when",
+            "Verify is mandatory",
+            "has not drifted",
+            "acceptably evidenced",
+        ):
             self.assertIn(rule, content)
-        self.assertIn("only when the applicable contract explicitly requires it", content)
+        self.assertIn("light process never relaxes this closure requirement", content)
 
     def test_contract_is_the_global_continuation_standard(self):
         content = ROUTER.read_text()
@@ -97,7 +112,8 @@ class RoutingContractTests(unittest.TestCase):
         self.assertIn("objective evidence that reconciliation is impossible", content)
         self.assertIn("explicitly required by the contract is currently unavailable", content)
         self.assertIn("absence of an immediately known solution never establishes an interruption", content)
-        self.assertIn("Quality improvement remains a Review goal", content)
+        self.assertIn("Quality improvement remains a Package Review goal", content)
+        self.assertIn("Direct Review follows its bounded requirement-first profile", content)
         self.assertIn("recorded operating assumptions", content)
         self.assertIn("scenarios outside those boundaries cannot become blocking", content)
 

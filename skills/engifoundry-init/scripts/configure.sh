@@ -20,6 +20,11 @@ resolved_command=""
 resolved_model=""
 resolved_usage=""
 resolution_reason=""
+input_mode=""
+input_transport=""
+role_channel=""
+schema_enforced=""
+output_mode=""
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -35,6 +40,11 @@ while [ "$#" -gt 0 ]; do
     --model) [ "$#" -ge 2 ] || { usage; exit 2; }; resolved_model="$2"; shift 2 ;;
     --usage) [ "$#" -ge 2 ] || { usage; exit 2; }; resolved_usage="$2"; shift 2 ;;
     --reason) [ "$#" -ge 2 ] || { usage; exit 2; }; resolution_reason="$2"; shift 2 ;;
+    --input-mode) [ "$#" -ge 2 ] || { usage; exit 2; }; input_mode="$2"; shift 2 ;;
+    --input-transport) [ "$#" -ge 2 ] || { usage; exit 2; }; input_transport="$2"; shift 2 ;;
+    --role-channel) [ "$#" -ge 2 ] || { usage; exit 2; }; role_channel="$2"; shift 2 ;;
+    --schema-enforced) [ "$#" -ge 2 ] || { usage; exit 2; }; schema_enforced="$2"; shift 2 ;;
+    --output-mode) [ "$#" -ge 2 ] || { usage; exit 2; }; output_mode="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) usage; exit 2 ;;
   esac
@@ -262,10 +272,10 @@ emit_choice() {
   discover_options "$role"
   revision="$(read_value revision)"
   if [ "$locale" = zh-CN ] || [ "$locale" = zh ]; then
-    if [ "$role" = executor ]; then prompt="请选择参与协作执行的 Agent CLI："; else prompt="请选择参与独立审查的 Agent CLI："; fi
+    if [ "$role" = executor ]; then prompt="请选择仅用于重任务协作执行的 Agent CLI："; else prompt="请选择用于重任务独立审查，以及轻任务按需审查的 Agent CLI："; fi
     if [ "$mode" = modify ]; then context="这是 EngiFoundry 配置修改流程；提交最后一个答案前，当前配置保持生效。"; else context=""; fi
   else
-    if [ "$role" = executor ]; then prompt="Choose the Agent CLI that will collaborate on execution:"; else prompt="Choose the Agent CLI that will perform independent review:"; fi
+    if [ "$role" = executor ]; then prompt="Choose the Agent CLI used only for heavyweight task execution:"; else prompt="Choose the Agent CLI for heavyweight independent Review and optional light-task Review:"; fi
     if [ "$mode" = modify ]; then context="This is the EngiFoundry configuration update flow. The current configuration remains active until the final answer is submitted."; else context=""; fi
   fi
   printf '{"schemaVersion":1,"status":"question","mode":"%s","revision":%s,"question":{"id":"%s.choice","kind":"single-choice","prompt":"%s","context":"%s","options":' \
@@ -299,22 +309,28 @@ emit_agent_action() {
     "$mode" "$role" "$(json_escape "$original")" "$role"
 }
 
+emit_capability_action() {
+  printf '{"schemaVersion":1,"status":"agent-action-required","mode":"%s","action":{"type":"probe-executor-input-capabilities","subject":"executor","executorId":"%s","command":"%s","model":"%s","usage":"%s","requiredFallback":"text-envelope","returnQuestionId":"reviewer.choice"}}\n' \
+    "$mode" "$(json_escape "$(read_value executor-id)")" "$(json_escape "$(read_value executor-command)")" \
+    "$(json_escape "$(read_value executor-model)")" "$(json_escape "$(read_value executor-usage)")"
+}
+
 emit_workflow() {
   workflow_phase="$1"
   revision="$(read_value revision)"
   if [ "$workflow_phase" = automation ]; then
     question_id="workflow.automation"
     if [ "$locale" = zh-CN ] || [ "$locale" = zh ]; then
-      prompt="请选择任务流程的自动化程度："; labels='逐项审批（每个 Job 执行结论、实际发生的 Review 结果及最终 PAK Verify 结果都需要审批）|仅最终审批（自动推进 Job 与实际需要的 Review，只在 Deliver 前审批最终 PAK Verify 结果，推荐）|全自动（自动推进 Job、实际需要的 Review、PAK Verify 和 Deliver）'
+      prompt="请选择重任务流程的自动化程度："; labels='逐项审批（重任务的每个 Job 执行结论、实际 Review 结果及最终 PAK Verify 结果都需要审批）|仅最终审批（自动推进重任务 Job 与所需 Review，只在 Deliver 前审批最终 PAK Verify 结果，推荐）|全自动（自动推进重任务 Job、所需 Review、PAK Verify 和 Deliver）'
     else
-      prompt="Choose how automatically the task workflow should advance:"; labels='Approve each step (approve every Job conclusion, any actual Review result, and the final PAK Verify result)|Final approval only (advance Jobs and required Reviews automatically, then approve the final PAK Verify result before Deliver; recommended)|Full auto (advance Jobs, required Reviews, PAK Verify, and Deliver automatically)'
+      prompt="Choose how automatically heavyweight task workflows should advance:"; labels='Approve each step (approve every heavyweight Job conclusion, actual Review result, and final PAK Verify result)|Final approval only (advance heavyweight Jobs and required Reviews, then approve the final PAK Verify result before Deliver; recommended)|Full auto (advance heavyweight Jobs, required Reviews, PAK Verify, and Deliver automatically)'
     fi
   else
     question_id="workflow.action-preference"
     if [ "$locale" = zh-CN ] || [ "$locale" = zh ]; then
-      prompt="请选择你偏好的任务处理方式："; labels='优先完整编制（存在有独立目标、验收或审查价值的拆分单元时优先完整编制）|平衡模式（多个可独立验收单元、显著依赖风险、委派或交接时完整编制，推荐）|优先直接执行（默认极简执行；仅在完整编制具有明确拆分、审查或风险控制价值时升级）'
+      prompt="请选择你偏好的任务处理方式："; labels='优先完整编制（存在独立目标、验收、委派或风险控制价值时优先按重任务编制；轻任务仍由主控直接执行、按需 Review 并强制 Verify）|平衡模式（有独立验收单元、显著依赖风险、委派或交接时按重任务编制；其余轻任务极简执行并强制 Verify，推荐）|优先直接执行（默认由主控极简执行，不用 Executor、按需 Review；仅在确有重任务价值时升级，但始终强制 Verify）'
     else
-      prompt="Choose your preferred way to handle tasks:"; labels='Package first (fully plan work when decomposition units have independent goals, acceptance, or Review value)|Balanced (fully plan independently acceptable units, material dependency risk, delegation, or handoff; recommended)|Direct first (use minimal execution by default; upgrade only for demonstrable decomposition, Review, or risk-control value)'
+      prompt="Choose your preferred way to handle tasks:"; labels='Package first (fully plan heavyweight work with independent goals, acceptance, delegation, or risk-control value; light work stays controlling-Agent direct with optional Review and mandatory Verify)|Balanced (package independent acceptance units, material dependency risk, delegation, or handoff; keep other work maximally light with mandatory Verify; recommended)|Direct first (use controlling-Agent minimal execution without Executor and with optional Review; upgrade only for clear heavyweight value, but always require Verify)'
     fi
   fi
   old_ifs=$IFS; IFS='|'; set -- $labels; IFS=$old_ifs
@@ -335,9 +351,9 @@ emit_notice_choice() {
   discover_options "$role"
   revision="$(read_value revision)"
   if [ "$locale" = zh-CN ] || [ "$locale" = zh ]; then
-    if [ "$role" = executor ]; then prompt="请选择参与协作执行的 Agent CLI："; else prompt="请选择参与独立审查的 Agent CLI："; fi
+    if [ "$role" = executor ]; then prompt="请选择仅用于重任务协作执行的 Agent CLI："; else prompt="请选择用于重任务独立审查，以及轻任务按需审查的 Agent CLI："; fi
   else
-    if [ "$role" = executor ]; then prompt="Choose the Agent CLI that will collaborate on execution:"; else prompt="Choose the Agent CLI that will perform independent review:"; fi
+    if [ "$role" = executor ]; then prompt="Choose the Agent CLI used only for heavyweight task execution:"; else prompt="Choose the Agent CLI for heavyweight independent Review and optional light-task Review:"; fi
   fi
   printf '{"schemaVersion":1,"status":"question","mode":"%s","revision":%s,"notice":{"level":"warning","message":"%s"},"question":{"id":"%s.choice","kind":"single-choice","prompt":"%s","context":"","options":' \
     "$mode" "$revision" "$(json_escape "$message")" "$role" "$(json_escape "$prompt")"
@@ -351,6 +367,7 @@ emit_current() {
     executor-choice) emit_choice executor ;;
     executor-custom) emit_custom executor ;;
     executor-resolve) emit_agent_action executor ;;
+    executor-probe) emit_capability_action ;;
     reviewer-choice) emit_choice reviewer ;;
     reviewer-custom) emit_custom reviewer ;;
     reviewer-resolve) emit_agent_action reviewer ;;
@@ -417,7 +434,14 @@ commit_configuration() {
         "$(json_escape "$(read_value "$role-command")")" "$(if [ -n "$(read_value "$role-model")" ]; then printf pinned; else printf cli-default; fi)"
       if [ -n "$(read_value "$role-model")" ]; then printf ',\n    "model": "%s"' "$(json_escape "$(read_value "$role-model")")"; fi
       if [ -n "$(read_value "$role-original")" ]; then printf ',\n    "originalDescription": "%s"' "$(json_escape "$(read_value "$role-original")")"; fi
-      printf ',\n    "usage": "%s"\n  },\n' "$(json_escape "$(read_value "$role-usage")")"
+      printf ',\n    "usage": "%s"' "$(json_escape "$(read_value "$role-usage")")"
+      if [ "$role" = executor ]; then
+        printf ',\n    "capabilities": {\n      "inputMode": "%s",\n      "inputTransport": "%s",\n      "roleChannel": "%s",\n      "schemaEnforced": %s,\n      "outputMode": "%s"\n    }' \
+          "$(read_value executor-input-mode)" "$(read_value executor-input-transport)" \
+          "$(read_value executor-role-channel)" "$(read_value executor-schema-enforced)" \
+          "$(read_value executor-output-mode)"
+      fi
+      printf '\n  },\n'
     done
     printf '  "gate": {\n    "executorUnavailable": {\n      "action": "ask-user",\n      "fallbackTarget": "current-session",\n      "decisionScope": "task"\n    }\n  }\n}\n'
   } > "$executor_tmp"
@@ -435,31 +459,31 @@ commit_configuration() {
   executor_label="$(read_value executor-label)"; reviewer_label="$(read_value reviewer-label)"
   if [ "$locale" = zh-CN ] || [ "$locale" = zh ]; then
     case "$automation_mode" in
-      job-approval) automation_label='逐项审批（每个 Job 执行结论、实际发生的 Review 结果及最终 PAK Verify 结果都需要审批）' ;;
-      package-approval) automation_label='仅最终审批（自动推进 Job 与实际需要的 Review，只在 Deliver 前审批最终 PAK Verify 结果，推荐）' ;;
-      full-auto) automation_label='全自动（自动推进 Job、实际需要的 Review、PAK Verify 和 Deliver）' ;;
+      job-approval) automation_label='逐项审批（重任务的每个 Job 执行结论、实际 Review 结果及最终 PAK Verify 结果都需要审批）' ;;
+      package-approval) automation_label='仅最终审批（自动推进重任务 Job 与所需 Review，只在 Deliver 前审批最终 PAK Verify 结果，推荐）' ;;
+      full-auto) automation_label='全自动（自动推进重任务 Job、所需 Review、PAK Verify 和 Deliver）' ;;
     esac
     case "$action_preference" in
-      package-first) action_label='优先完整编制（存在有独立目标、验收或审查价值的拆分单元时优先完整编制）' ;;
-      balanced) action_label='平衡模式（多个可独立验收单元、显著依赖风险、委派或交接时完整编制，推荐）' ;;
-      direct-first) action_label='优先直接执行（默认极简执行；仅在完整编制具有明确拆分、审查或风险控制价值时升级）' ;;
+      package-first) action_label='优先完整编制（存在独立目标、验收、委派或风险控制价值时优先按重任务编制；轻任务仍由主控直接执行、按需 Review 并强制 Verify）' ;;
+      balanced) action_label='平衡模式（有独立验收单元、显著依赖风险、委派或交接时按重任务编制；其余轻任务极简执行并强制 Verify，推荐）' ;;
+      direct-first) action_label='优先直接执行（默认由主控极简执行，不用 Executor、按需 Review；仅在确有重任务价值时升级，但始终强制 Verify）' ;;
     esac
-    line1="协作执行 Agent CLI：$executor_label"; line2="独立审查 Agent CLI：$reviewer_label"
-    line3="任务流程自动化程度：$automation_label"; line4="任务处理方式：$action_label"
+    line1="重任务执行 Agent CLI：$executor_label"; line2="独立审查 Agent CLI（轻任务按需）：$reviewer_label"
+    line3="重任务流程自动化程度：$automation_label"; line4="任务处理方式：$action_label"
     if [ "$mode" = initialize ]; then completion_message='🎉 EngiFoundry 初始化完成。'; else completion_message='EngiFoundry 配置修改完成。'; fi
   else
     case "$automation_mode" in
-      job-approval) automation_label='Approve each step (approve every Job conclusion, any actual Review result, and the final PAK Verify result)' ;;
-      package-approval) automation_label='Final approval only (advance Jobs and required Reviews automatically, then approve the final PAK Verify result before Deliver; recommended)' ;;
-      full-auto) automation_label='Full auto (advance Jobs, required Reviews, PAK Verify, and Deliver automatically)' ;;
+      job-approval) automation_label='Approve each step (approve every heavyweight Job conclusion, actual Review result, and final PAK Verify result)' ;;
+      package-approval) automation_label='Final approval only (advance heavyweight Jobs and required Reviews, then approve the final PAK Verify result before Deliver; recommended)' ;;
+      full-auto) automation_label='Full auto (advance heavyweight Jobs, required Reviews, PAK Verify, and Deliver automatically)' ;;
     esac
     case "$action_preference" in
-      package-first) action_label='Package first (fully plan work when decomposition units have independent goals, acceptance, or Review value)' ;;
-      balanced) action_label='Balanced (fully plan independently acceptable units, material dependency risk, delegation, or handoff; recommended)' ;;
-      direct-first) action_label='Direct first (use minimal execution by default; upgrade only for demonstrable decomposition, Review, or risk-control value)' ;;
+      package-first) action_label='Package first (fully plan heavyweight work with independent goals, acceptance, delegation, or risk-control value; light work stays controlling-Agent direct with optional Review and mandatory Verify)' ;;
+      balanced) action_label='Balanced (package independent acceptance units, material dependency risk, delegation, or handoff; keep other work maximally light with mandatory Verify; recommended)' ;;
+      direct-first) action_label='Direct first (use controlling-Agent minimal execution without Executor and with optional Review; upgrade only for clear heavyweight value, but always require Verify)' ;;
     esac
-    line1="Execution Agent CLI: $executor_label"; line2="Independent Review Agent CLI: $reviewer_label"
-    line3="Workflow automation: $automation_label"; line4="Task handling: $action_label"
+    line1="Heavyweight execution Agent CLI: $executor_label"; line2="Independent Review Agent CLI (optional for light work): $reviewer_label"
+    line3="Heavyweight workflow automation: $automation_label"; line4="Task handling: $action_label"
     if [ "$mode" = initialize ]; then completion_message='🎉 EngiFoundry initialization is complete.'; else completion_message='EngiFoundry configuration update is complete.'; fi
   fi
   write_value completion-line1 "$line1"; write_value completion-line2 "$line2"
@@ -492,7 +516,7 @@ if [ "$action" = answer ]; then
         write_value phase "$role-custom"
       else
         save_role_from_option "$role" "$selected"
-        if [ "$role" = executor ]; then write_value phase reviewer-choice; else write_value phase automation; fi
+        if [ "$role" = executor ]; then write_value phase executor-probe; else write_value phase automation; fi
       fi
       increment_revision
       emit_current
@@ -533,6 +557,32 @@ if [ "$action" = answer ]; then
 fi
 
 if [ "$action" = resolve ]; then
+  if [ "$phase" = executor-probe ]; then
+    case "$resolution_status" in
+      confirmed)
+        case "$input_mode" in structured-json|text-envelope) ;; *) emit_invalid invalid-input-mode; exit 1 ;; esac
+        case "$input_transport" in argument|stdin) ;; *) emit_invalid invalid-input-transport; exit 1 ;; esac
+        case "$role_channel" in system|prompt) ;; *) emit_invalid invalid-role-channel; exit 1 ;; esac
+        case "$schema_enforced" in true|false) ;; *) emit_invalid invalid-schema-enforced; exit 1 ;; esac
+        case "$output_mode" in json|stream-json|text) ;; *) emit_invalid invalid-output-mode; exit 1 ;; esac
+        if [ -n "$resolved_usage" ]; then write_value executor-usage "$resolved_usage"; fi
+        effective_usage="$(read_value executor-usage)"
+        if [ "$input_mode" = structured-json ]; then
+          printf '%s' "$effective_usage" | grep -Fq '{task}' || { emit_invalid structured-usage-missing-task; exit 1; }
+        else
+          printf '%s' "$effective_usage" | grep -Fq '{prompt}' || { emit_invalid text-usage-missing-prompt; exit 1; }
+        fi
+        ;;
+      unconfirmed)
+        input_mode=text-envelope; input_transport=argument; role_channel=prompt; schema_enforced=false; output_mode=text
+        ;;
+      *) emit_invalid missing-resolution-status; exit 1 ;;
+    esac
+    write_value executor-input-mode "$input_mode"; write_value executor-input-transport "$input_transport"
+    write_value executor-role-channel "$role_channel"; write_value executor-schema-enforced "$schema_enforced"
+    write_value executor-output-mode "$output_mode"; write_value phase reviewer-choice
+    increment_revision; emit_current; exit 0
+  fi
   case "$phase" in executor-resolve|reviewer-resolve) role="${phase%%-*}" ;; *) emit_invalid resolution-not-expected; exit 1 ;; esac
   case "$resolution_status" in
     unconfirmed)
@@ -553,7 +603,7 @@ if [ "$action" = resolve ]; then
       write_value "$role-id" "$executor_id"; write_value "$role-label" "$resolved_label"
       write_value "$role-command" "$resolved_command"; write_value "$role-model" "$resolved_model"
       write_value "$role-usage" "$resolved_usage"; write_value "$role-source" custom
-      if [ "$role" = executor ]; then write_value phase reviewer-choice; else write_value phase automation; fi
+      if [ "$role" = executor ]; then write_value phase executor-probe; else write_value phase automation; fi
       increment_revision
       emit_current
       ;;
