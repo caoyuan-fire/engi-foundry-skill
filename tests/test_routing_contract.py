@@ -11,13 +11,14 @@ DELIVER = ROOT / "skills" / "engifoundry-deliver" / "SKILL.md"
 
 
 class RoutingContractTests(unittest.TestCase):
-    def test_router_has_only_the_entry_load_requirement(self):
+    def test_router_load_requirement_does_not_duplicate_entry_control(self):
         content = ROUTER.read_text()
         self.assertIn("this Router must be loaded before runtime contract selection", content)
         self.assertIn("Agent may reread it whenever useful", content)
         self.assertIn("After a stage operation completes, the Agent may reread", content)
         self.assertNotIn("Never ", content)
-        self.assertNotIn("Do not ", content)
+        self.assertNotIn("Do nothing else", content)
+        self.assertNotIn("Never route, infer, govern", content)
 
     def test_executor_worker_mode_prevents_recursive_routing(self):
         content = ROUTER.read_text()
@@ -83,12 +84,31 @@ class RoutingContractTests(unittest.TestCase):
         self.assertIn("rather than only the smallest immediate contract", content)
         self.assertIn("explicitly stage-bounded request remains bounded", content)
 
+    def test_configured_complete_runtime_captures_actionable_work_implicitly(self):
+        content = ROUTER.read_text()
+        self.assertIn("initialization is `complete`", content)
+        self.assertIn("whether or not the user names EngiFoundry", content)
+        self.assertIn("Audit, not explicit invocation", content)
+
     def test_incomplete_initialization_does_not_capture_normal_work(self):
         content = ROUTER.read_text()
         self.assertIn("initialization is not `complete`", content)
-        self.assertIn("does not explicitly ask for EngiFoundry proceeds normally", content)
-        self.assertIn("cannot use runtime contracts", content)
-        self.assertIn("explicit request to continue or complete initialization", content)
+        self.assertIn("does not explicitly ask to use EngiFoundry proceeds normally", content)
+        self.assertIn("request to continue or complete initialization reads Init", content)
+
+    def test_unconfigured_explicit_work_uses_direct_fallback(self):
+        content = ROUTER.read_text()
+        self.assertIn("## Unconfigured Direct Fallback", content)
+        self.assertIn("do not require or silently perform Init", content)
+        self.assertIn("continues the current request without waiting", content)
+        self.assertIn("controlling-Agent `direct` regardless of task complexity", content)
+        self.assertIn("Do not read missing configuration, run Audit", content)
+        self.assertIn("default `.engifoundry/packages/`", content)
+        self.assertIn("default `.engifoundry/artifacts/verification/`", content)
+        self.assertIn("test-first development for behavior changes when feasible", content)
+        self.assertIn("debug from reproduced evidence", content)
+        self.assertIn("mandatory Verify", content)
+        self.assertIn("later explicit Init preserves and adopts", content)
 
     def test_group_rules_make_direct_light_but_closure_mandatory(self):
         content = ROUTER.read_text()

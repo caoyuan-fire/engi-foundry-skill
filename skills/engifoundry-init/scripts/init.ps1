@@ -88,7 +88,24 @@ if ($Command -eq "check") {
   exit 1
 }
 
-$collisions = @($RootConfig, $DataRoot) | Where-Object { Test-Path -LiteralPath $_ }
+function Test-FallbackDataRoot {
+  if (-not (Test-Path -LiteralPath $DataRoot -PathType Container)) { return $false }
+  foreach ($entry in @(Get-ChildItem -LiteralPath $DataRoot -Force)) {
+    if (($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) -or -not $entry.PSIsContainer -or $entry.Name -notin @("packages", "artifacts")) { return $false }
+  }
+  $artifacts = Join-Path $DataRoot "artifacts"
+  if (Test-Path -LiteralPath $artifacts -PathType Container) {
+    foreach ($entry in @(Get-ChildItem -LiteralPath $artifacts -Force)) {
+      if (($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) -or -not $entry.PSIsContainer -or $entry.Name -ne "verification") { return $false }
+    }
+  }
+  return $true
+}
+
+$FallbackExisting = (Test-Path -LiteralPath $DataRoot) -and (Test-FallbackDataRoot)
+$collisions = @()
+if (Test-Path -LiteralPath $RootConfig) { $collisions += $RootConfig }
+if ((Test-Path -LiteralPath $DataRoot) -and -not $FallbackExisting) { $collisions += $DataRoot }
 if ($collisions.Count -gt 0) {
   Write-Output "status: blocked"
   $collisions | ForEach-Object { Write-Stderr "path already exists: $_" }
@@ -116,6 +133,7 @@ $InstalledData = $false
 $InstalledRoot = $false
 $GitIgnoreChanged = $false
 $GitIgnoreExisted = $false
+$FallbackBackedUp = $false
 $Committed = $false
 $RootTemporary = Join-Path $ProjectRoot (".engifoundry.config.json.tmp." + [guid]::NewGuid().ToString("N"))
 
@@ -142,6 +160,17 @@ try {
   Copy-Item -LiteralPath (Join-Path $TemplateRoot "engifoundry.config.json") -Destination (Join-Path $Staging "engifoundry.config.json")
   [IO.File]::WriteAllText((Join-Path $Staging ".gitignore"), "$GitIgnoreRule$([Environment]::NewLine)$CacheGitIgnoreRule$([Environment]::NewLine)", [Text.UTF8Encoding]::new($false))
 
+  if ($FallbackExisting) {
+    $fallbackPackages = Join-Path $DataRoot "packages"
+    if (Test-Path -LiteralPath $fallbackPackages -PathType Container) {
+      Get-ChildItem -LiteralPath $fallbackPackages -Force | Copy-Item -Destination (Join-Path $StagingData "packages") -Recurse -Force
+    }
+    $fallbackVerification = Join-Path $DataRoot "artifacts/verification"
+    if (Test-Path -LiteralPath $fallbackVerification -PathType Container) {
+      Get-ChildItem -LiteralPath $fallbackVerification -Force | Copy-Item -Destination (Join-Path $StagingData "artifacts/verification") -Recurse -Force
+    }
+  }
+
   $errors = @(Test-Scaffold -Root $Staging)
   if ($errors.Count -gt 0) {
     Write-Output "status: failed"
@@ -149,6 +178,10 @@ try {
     exit 1
   }
 
+  if ($FallbackExisting) {
+    Move-Item -LiteralPath $DataRoot -Destination (Join-Path $Staging "fallback.backup")
+    $FallbackBackedUp = $true
+  }
   Move-Item -LiteralPath $StagingData -Destination $DataRoot
   $InstalledData = $true
 
@@ -209,6 +242,9 @@ finally {
   }
   if (-not $Committed -and $InstalledData) {
     Remove-Item -LiteralPath $DataRoot -Recurse -Force -ErrorAction SilentlyContinue
+  }
+  if (-not $Committed -and $FallbackBackedUp -and (Test-Path -LiteralPath (Join-Path $Staging "fallback.backup"))) {
+    Move-Item -LiteralPath (Join-Path $Staging "fallback.backup") -Destination $DataRoot
   }
   Remove-Item -LiteralPath $Staging -Recurse -Force -ErrorAction SilentlyContinue
   Remove-Item -LiteralPath $RootTemporary -Force -ErrorAction SilentlyContinue

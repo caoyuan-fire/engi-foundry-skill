@@ -9,6 +9,11 @@ ROUTER = ROOT / "skills" / "engifoundry-router" / "SKILL.md"
 
 
 class AuditContractTests(unittest.TestCase):
+    def test_audit_requires_complete_configuration(self):
+        content = SKILL.read_text()
+        self.assertIn("only after complete Initialization", content)
+        self.assertIn("Unconfigured direct fallback bypasses Audit", content)
+
     def test_audit_is_classification_only(self):
         content = SKILL.read_text()
         self.assertIn("only to classify new work", content)

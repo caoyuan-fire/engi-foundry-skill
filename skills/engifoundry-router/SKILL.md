@@ -9,7 +9,15 @@ description: Declare EngiFoundry Node Skill contracts, their project-state signa
 
 When `./engifoundry.config.json` exists, this Router must be loaded before runtime contract selection on every user turn. It remains in session context, and the Agent may reread it whenever useful. After a stage operation completes, the Agent may reread this Router against current records before selecting more contracts.
 
-Read the configured Initialization record before applying runtime contracts. An Init interaction already active in the current conversation continues under the Init Lock. Otherwise, when initialization is not `complete`, an explicit request to use EngiFoundry for other work receives the incomplete fact and cannot use runtime contracts; only an explicit request to continue or complete initialization makes the Agent read Init. A request that does not explicitly ask for EngiFoundry proceeds normally without EngiFoundry runtime contracts.
+With a root configuration, read the configured Initialization record before applying runtime contracts. An Init interaction already active in the current conversation continues under the Init Lock. When initialization is `complete`, every new actionable engineering request uses the state signals below whether or not the user names EngiFoundry; Audit, not explicit invocation, selects `direct` or `package`.
+
+When the root configuration is absent, Entry loads this Router only for an explicit request to use EngiFoundry for actionable engineering work. When a root configuration exists but initialization is not `complete`, an equivalent explicit request may also use the fallback below; a request to continue or complete initialization reads Init instead. In either incomplete case, a request that does not explicitly ask to use EngiFoundry proceeds normally and is not captured by the incomplete runtime.
+
+## Unconfigured Direct Fallback
+
+For an explicit actionable EngiFoundry request without complete Initialization, do not require or silently perform Init. The Agent may concisely suggest initialization for project preferences, Package planning, Executor delegation, or configured automation, then continues the current request without waiting for that choice.
+
+Use controlling-Agent `direct` regardless of task complexity because unconfigured work has no authorized heavyweight preferences or Executor contract. Do not read missing configuration, run Audit, create a `package` PAK, invoke Exec or Deliver, or infer project preferences. Read Orch only for its unconfigured direct record contract, create the minimal PAK and `JOB-001` under the default `.engifoundry/packages/`, then implement under Group Rules. Preserve the basic discipline explicitly: use test-first development for behavior changes when feasible, debug from reproduced evidence, select task-appropriate Test evidence, and close through mandatory Verify under the default `.engifoundry/artifacts/verification/`. Creating these sparse task records is not project initialization and must not create `engifoundry.config.json` or preference files. A later explicit Init preserves and adopts these records.
 
 ## Executor Worker Mode
 
@@ -29,7 +37,8 @@ An input carrying protocol `engifoundry.executor-task/v1` is a delegated Executo
 
 | Recorded signal | Candidate contract |
 | --- | --- |
-| Initialization is incomplete or preferences are being changed. | `engifoundry-init` |
+| Initialization is incomplete and the user asks to continue it, or preferences are being changed. | `engifoundry-init` |
+| Entry selects unconfigured direct fallback for an explicit actionable request. | Minimal PAK direct action, then `engifoundry-verify`; never Audit or Package orchestration. |
 | A new actionable request has no PAK. | `engifoundry-orch` for Audit and PAK allocation. |
 | A PAK declares `executionMode: direct` and its Job is incomplete. | Minimal PAK direct action under Group Rules. |
 | A direct Job has implementation output and current evidence but no successful verification. | `engifoundry-verify` for mandatory closure. |

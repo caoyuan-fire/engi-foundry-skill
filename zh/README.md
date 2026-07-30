@@ -33,7 +33,7 @@ Init | Orch | Exec | Verify | Deliver
 Audit | Review | Docs
 ```
 
-- Entry 只检查 `./engifoundry.config.json`。
+- Entry 只检查 `./engifoundry.config.json`；已配置工程会自动路由可执行工程任务。
 - Router 声明可用契约、典型契约组合和已记录的状态事实。
 - Agent 根据用户目标选择并读取足够完整的契约集合。
 - Audit 判断新任务应直接执行还是编制 Package。
@@ -42,19 +42,23 @@ Audit | Review | Docs
 - Docs 只在用户明确要求时提炼详细人读文档。
 - 状态描述当前工程事实，不是工作流事件。
 
-每项工程执行都有 PAK 执行标识。Direct 工作只记录一个极简需求 Job，由主控执行，可按需 Review，并必须通过最终 Verify，但不进入 Exec 或 Deliver。Agent 自行选择与任务匹配的证据：UI 或交互调整可能需要实机或真实运行验证，确定性的路径 Bug 则可能需要针对性单测。完整编制的重任务 Package 使用典型的 Orch、Exec、Verify、Deliver 契约集合。
+每项 EngiFoundry 工程执行都有 PAK 执行标识。Direct 工作只记录一个极简需求 Job，由主控执行，可按需 Review，并必须通过最终 Verify，但不进入 Exec 或 Deliver。Agent 自行选择与任务匹配的证据：UI 或交互调整可能需要实机或真实运行验证，确定性的路径 Bug 则可能需要针对性单测。完整编制的重任务 Package 使用典型的 Orch、Exec、Verify、Deliver 契约集合。
 
 每次重任务 Executor 调用都必须携带零子 Agent 预算的 Worker 身份协议。Init 会静默探测所选 Executor 的输入能力，优先使用已验证的原生结构化输入和独立指令通道，并以语义完全一致的标准文本 Envelope 兜底。Executor 不得成为主控或递归委派 Job。
 
 ## 快速开始
 
-为当前 Agent 宿主安装插件，打开需要管理的工程，然后显式初始化：
+为当前 Agent 宿主安装插件后，可以在已初始化工程中直接工作。根配置会启用自动路由，用户不需要在每个工程请求中重复点名 EngiFoundry。
+
+在未初始化工程中，显式要求使用 EngiFoundry 完成可执行工程任务时，会采用宽松的主控 direct 降级路径。它只在 `.engifoundry/` 下创建极简 PAK 和验证证据，遵守基本工程纪律，但不要求先初始化。Agent 可以建议初始化以启用工程偏好、基于复杂度的 Package 选择、Executor 委派和自动化配置，但不会等待该选择才继续当前 direct 请求。
+
+只有当初始化本身就是目标，或者工程需要启用完整配置运行时，才显式初始化：
 
 ```text
 $engifoundry init
 ```
 
-也可以使用“用 EngiFoundry 初始化这个工程”等自然语言。请求必须显式指明 EngiFoundry；普通的初始化表述不会激活它。
+也可以使用“用 EngiFoundry 初始化这个工程”等自然语言。请求必须显式指明 EngiFoundry；普通的初始化表述不会激活它。Init 后续创建完整脚手架时会保留已有的稀疏降级 PAK 和 Verify 记录。
 
 初始化只在工程根目录创建一个入口文件和 `.engifoundry/`：
 
@@ -69,7 +73,7 @@ engifoundry.config.json
   packages/
 ```
 
-当前 EngiFoundry Skill 需要完成上述初始化。如果工程已经使用旧版目录结构初始化，可通过 `.engifoundry.config.json` 或 `.engifoundry-packages/` 识别，应改为显式请求 EngiFoundry 迁移。历史产出物应优先原样继承到活跃结构，无法可靠继承时才归档；活跃控制 JSON 则由 Agent 根据检索到的工程事实重建。Init 会判断应执行迁移还是完整重新初始化。
+基于配置的复杂度路由和重量级 Package 执行需要完成上述初始化，但显式调用的未配置 direct 工作不需要。如果工程已经使用旧版目录结构初始化，可通过 `.engifoundry.config.json` 或 `.engifoundry-packages/` 识别，应改为显式请求 EngiFoundry 迁移。历史产出物应优先原样继承到活跃结构，无法可靠继承时才归档；活跃控制 JSON 则由 Agent 根据检索到的工程事实重建。Init 会判断应执行迁移还是完整重新初始化。
 
 ## 安装
 

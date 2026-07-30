@@ -8,6 +8,13 @@ CONTRACT = ROOT / "skills" / "engifoundry-verify" / "references" / "contracts.md
 
 
 class VerifyNodeContractTests(unittest.TestCase):
+    def test_verify_supports_unconfigured_direct_defaults(self):
+        content = SKILL.read_text()
+        self.assertIn("Router-authorized unconfigured direct fallback", content)
+        self.assertIn("default `.engifoundry/packages/`", content)
+        self.assertIn("`.engifoundry/artifacts/verification/`", content)
+        self.assertIn("do not require configuration", content)
+
     def test_verify_supports_direct_closure_and_package_goal(self):
         content = SKILL.read_text()
         self.assertIn("mandatory final requirement-contract acceptance gate", content)

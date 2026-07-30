@@ -33,7 +33,7 @@ Init | Orch | Exec | Verify | Deliver
 Audit | Review | Docs
 ```
 
-- Entry checks only `./engifoundry.config.json`.
+- Entry checks only `./engifoundry.config.json`; configured projects route actionable engineering work automatically.
 - Router declares the available contracts, typical contract combinations, and recorded state signals.
 - The Agent selects and reads the contracts needed to reach the user's requested endpoint.
 - Audit classifies new work as direct or packaged.
@@ -42,19 +42,23 @@ Audit | Review | Docs
 - Docs produces detailed human-readable documents only when explicitly requested.
 - States describe current project facts; they are not workflow events.
 
-Every engineering action has a PAK execution identity. Direct work records one minimal requirement Job, is implemented by the controlling Agent, may use Review, and must pass final Verify without entering Exec or Deliver. The Agent selects task-appropriate evidence: UI or interaction work may need real runtime or device validation, while a deterministic path bug may need a focused unit test. Fully planned heavyweight Package work uses the typical Orch, Exec, Verify, and Deliver contract set.
+Every EngiFoundry engineering action has a PAK execution identity. Direct work records one minimal requirement Job, is implemented by the controlling Agent, may use Review, and must pass final Verify without entering Exec or Deliver. The Agent selects task-appropriate evidence: UI or interaction work may need real runtime or device validation, while a deterministic path bug may need a focused unit test. Fully planned heavyweight Package work uses the typical Orch, Exec, Verify, and Deliver contract set.
 
 Every heavyweight Executor invocation uses a mandatory worker identity protocol with zero child-Agent budget. Init silently probes the selected Executor's input capabilities, prefers verified native structured input and a separate instruction channel, and falls back to an equivalent canonical text envelope. The Executor never becomes the controlling Agent or recursively delegates its Job.
 
 ## Quickstart
 
-Install the plugin for your Agent host, open the project you want to manage, and initialize it explicitly:
+Install the plugin for your Agent host and work normally in an initialized project. The root configuration activates automatic routing; users do not need to name EngiFoundry for each engineering request.
+
+In an uninitialized project, explicitly requesting EngiFoundry for actionable engineering work uses a permissive controlling-Agent direct fallback. It creates only a minimal PAK and verification evidence under `.engifoundry/`, applies the basic engineering discipline, and does not require initialization. The Agent may suggest initialization to enable project preferences, complexity-based Package selection, Executor delegation, and configured automation, but continues the direct request without waiting.
+
+Initialize explicitly when that is the requested outcome or when the project should enable the complete configured runtime:
 
 ```text
 $engifoundry init
 ```
 
-Natural-language requests such as "initialize this project with EngiFoundry" work too. The request must explicitly identify EngiFoundry; ordinary initialization language does not activate it.
+Natural-language requests such as "initialize this project with EngiFoundry" work too. The request must explicitly identify EngiFoundry; ordinary initialization language does not activate it. Existing sparse fallback PAK and verification records are preserved when Init later creates the complete scaffold.
 
 Initialization creates only the root entry file and `.engifoundry/` tree:
 
@@ -69,7 +73,7 @@ engifoundry.config.json
   packages/
 ```
 
-The initialization above is required for the current EngiFoundry Skill. If a project was initialized by an older EngiFoundry layout, identified by `.engifoundry.config.json` or `.engifoundry-packages/`, explicitly request an EngiFoundry migration instead. Historical artifacts are inherited into the active structure without rewriting their contents whenever possible; archival is only a fallback. Active control JSON is rebuilt from inspected project facts. Init determines whether migration or a full re-initialization is appropriate.
+Initialization is required for configured complexity-based routing and heavyweight Package execution, but not for explicit unconfigured direct work. If a project was initialized by an older EngiFoundry layout, identified by `.engifoundry.config.json` or `.engifoundry-packages/`, explicitly request an EngiFoundry migration instead. Historical artifacts are inherited into the active structure without rewriting their contents whenever possible; archival is only a fallback. Active control JSON is rebuilt from inspected project facts. Init determines whether migration or a full re-initialization is appropriate.
 
 ## Installation
 

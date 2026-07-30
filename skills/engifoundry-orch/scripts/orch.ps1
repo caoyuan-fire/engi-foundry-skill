@@ -10,7 +10,8 @@ param(
   [string]$PackageId = "",
   [int]$JobCount = 0,
   [string]$Title = "Task goal",
-  [string]$ExtensionRef = ""
+  [string]$ExtensionRef = "",
+  [switch]$UnconfiguredDirect
 )
 
 $ErrorActionPreference = "Stop"
@@ -37,17 +38,25 @@ if (-not (Test-Path -LiteralPath $ProjectRoot -PathType Container)) {
 }
 $ProjectRoot = (Resolve-Path -LiteralPath $ProjectRoot).Path
 $RootConfigPath = Join-Path $ProjectRoot "engifoundry.config.json"
-if (-not (Test-Path -LiteralPath $RootConfigPath -PathType Leaf)) {
+if (Test-Path -LiteralPath $RootConfigPath -PathType Leaf) {
+  try { $RootConfig = Get-Content -LiteralPath $RootConfigPath -Raw | ConvertFrom-Json }
+  catch {
+    Emit ([ordered]@{ status = "error"; reason = "invalid-root-config" })
+    exit 2
+  }
+  $PackageRelative = [string]$RootConfig.packageRoot
+}
+elseif ($UnconfiguredDirect) {
+  if ($Action -notin @("create-phase", "create-direct", "check")) {
+    Emit ([ordered]@{ status = "error"; reason = "unconfigured-direct-only" })
+    exit 2
+  }
+  $PackageRelative = ".engifoundry/packages"
+}
+else {
   Emit ([ordered]@{ status = "error"; reason = "missing-root-config" })
   exit 2
 }
-try { $RootConfig = Get-Content -LiteralPath $RootConfigPath -Raw | ConvertFrom-Json }
-catch {
-  Emit ([ordered]@{ status = "error"; reason = "invalid-root-config" })
-  exit 2
-}
-
-$PackageRelative = [string]$RootConfig.packageRoot
 if (
   [string]::IsNullOrWhiteSpace($PackageRelative) -or
   [IO.Path]::IsPathRooted($PackageRelative) -or

@@ -108,6 +108,34 @@ class InitScriptsTests(unittest.TestCase):
             self.assertIn("status: blocked", result.stdout)
             self.assertIn("path already exists", result.stderr)
 
+    def test_init_adopts_sparse_unconfigured_direct_records(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            package = project / ".engifoundry" / "packages" / "PHASE-001" / "PAK-001"
+            verification = project / ".engifoundry" / "artifacts" / "verification" / "PHASE-001" / "PAK-001"
+            package.mkdir(parents=True)
+            verification.mkdir(parents=True)
+            (package / "package.config.json").write_text('{"executionMode":"direct"}\n')
+            (verification / "VERIFY-001.json").write_text('{"result":"verified"}\n')
+
+            result = self.run_sh("init", project)
+
+            self.assertIn("status: ok", result.stdout)
+            self.assertEqual((package / "package.config.json").read_text(), '{"executionMode":"direct"}\n')
+            self.assertEqual((verification / "VERIFY-001.json").read_text(), '{"result":"verified"}\n')
+            self.assertTrue((project / "engifoundry.config.json").is_file())
+            self.assertTrue((project / ".engifoundry" / "workflows.json").is_file())
+
+    def test_init_rejects_non_fallback_data_tree(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            (project / ".engifoundry" / "cache").mkdir(parents=True)
+
+            result = self.run_sh("init", project, expected=1)
+
+            self.assertIn("status: blocked", result.stdout)
+            self.assertIn("path already exists", result.stderr)
+
     def test_check_reports_every_missing_required_path(self):
         with tempfile.TemporaryDirectory() as tmp:
             project = Path(tmp)

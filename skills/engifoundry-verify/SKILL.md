@@ -5,7 +5,7 @@ description: Enforce EngiFoundry's mandatory closure gate by accepting a direct 
 
 # EngiFoundry Verify
 
-Read `./engifoundry.config.json`, the project-owned workspace guide, and [contracts.md](references/contracts.md). Then read the Phase context and PAK. For `direct`, read its concise Job requirement contract, implementation outputs, current evidence, and any actual Review. For `package`, read every Job result and Review, every required artifact, and any prior Verify extension.
+For configured work, read `./engifoundry.config.json`, the project-owned workspace guide, and [contracts.md](references/contracts.md). For Router-authorized unconfigured direct fallback, read only [contracts.md](references/contracts.md), use the default `.engifoundry/packages/` PAK and write verification under `.engifoundry/artifacts/verification/`; do not require configuration or create preference files. Then read the Phase context and PAK. For `direct`, read its concise Job requirement contract, implementation outputs, current evidence, and any actual Review. For `package`, read every Job result and Review, every required artifact, and any prior Verify extension.
 
 ## Boundary
 

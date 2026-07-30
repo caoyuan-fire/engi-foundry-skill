@@ -5,7 +5,7 @@ description: Classify new EngiFoundry work for a minimal direct PAK, a fully pla
 
 # EngiFoundry Audit
 
-Read the configured Workflow file and inspect only the new task facts needed for classification.
+Use this classification only after complete Initialization. Read the configured Workflow file and inspect only the new task facts needed for classification. Unconfigured direct fallback bypasses Audit because it has no project preference or heavyweight execution authority.
 
 ## Boundary
 

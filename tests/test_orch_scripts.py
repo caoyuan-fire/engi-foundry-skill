@@ -192,6 +192,40 @@ class OrchScriptsTests(unittest.TestCase):
                 "ok",
             )
 
+    def test_unconfigured_direct_flag_creates_only_sparse_default_records(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            missing = self.run_sh(project, "create-phase", expected=2)
+            self.assertEqual(missing["reason"], "missing-root-config")
+
+            phase = self.run_sh(project, "create-phase", "--unconfigured-direct")
+            created = self.run_sh(
+                project,
+                "create-direct",
+                "--phase-id",
+                phase["phaseId"],
+                "--title",
+                "Fix the requested behavior",
+                "--unconfigured-direct",
+            )
+            self.assertEqual(created["executionMode"], "direct")
+            package = project / ".engifoundry" / "packages" / "PHASE-001" / "PAK-001"
+            self.assertTrue((package / "package.config.json").is_file())
+            self.assertFalse((project / "engifoundry.config.json").exists())
+            self.assertFalse((project / ".engifoundry" / "workflows.json").exists())
+
+            rejected = self.run_sh(
+                project,
+                "create-package",
+                "--phase-id",
+                "PHASE-001",
+                "--job-count",
+                "1",
+                "--unconfigured-direct",
+                expected=2,
+            )
+            self.assertEqual(rejected["reason"], "unconfigured-direct-only")
+
     def test_allocation_supports_project_paths_with_spaces(self):
         with tempfile.TemporaryDirectory(prefix="engifoundry orch ") as tmp:
             project = Path(tmp)
@@ -427,6 +461,30 @@ class OrchScriptsTests(unittest.TestCase):
             self.assertEqual(package["packageId"], "PAK-001")
             invalid = run("check", "-PhaseId", "PHASE-001", "-PackageId", "PAK-001", expected=1)
             self.assertEqual(invalid["reason"], "package-check-failed")
+
+    @unittest.skipUnless(shutil.which("pwsh"), "PowerShell Core is not installed")
+    def test_powershell_unconfigured_direct(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+
+            def run(action, *args, expected=0):
+                result = subprocess.run(
+                    [
+                        "pwsh", "-NoProfile", "-File", str(ORCH_SCRIPTS / "orch.ps1"),
+                        "-Action", action, "-ProjectRoot", str(project), *args,
+                    ],
+                    text=True,
+                    encoding="utf-8",
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                )
+                self.assertEqual(result.returncode, expected, result.stderr or result.stdout)
+                return json.loads(result.stdout)
+
+            self.assertEqual(run("create-phase", "-UnconfiguredDirect")["phaseId"], "PHASE-001")
+            created = run("create-direct", "-PhaseId", "PHASE-001", "-UnconfiguredDirect")
+            self.assertEqual(created["executionMode"], "direct")
+            self.assertFalse((project / "engifoundry.config.json").exists())
 
 
 if __name__ == "__main__":

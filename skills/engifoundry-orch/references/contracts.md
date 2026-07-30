@@ -18,6 +18,8 @@
 
 Roadmaps at package root or Phase level remain optional and exist only when meaningful planning facts require them.
 
+For unconfigured direct fallback, `<package-root>` is `.engifoundry/packages/`. Only the direct layout is valid. The sparse records do not constitute project initialization and Init may later adopt them into the completed scaffold without changing their identifiers or contents.
+
 ## Level Responsibilities
 
 | Level | Semantic | Responsibility | Quality Gate |

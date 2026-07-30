@@ -13,7 +13,7 @@ For an explicit migration or upgrade request, read [migration.md](references/mig
 
 Resolve the project root from the working directory without scanning for EngiFoundry files. Identify the current host CLI by its canonical command ID, such as `codex`, `claude`, `gemini`, `kimi`, or `cursor-agent`.
 
-For first initialization, run scaffold `init`, then start Configurator `status`. On a path collision or scaffold failure, report the exact paths and stop. For configuration modification, do not run the scaffold; invoke Configurator `status` once with `--init-modify` or `-InitModify`. That flag unconditionally clears only `.engifoundry/cache/configurator/` and starts a new modify flow.
+For first initialization, run scaffold `init`, then start Configurator `status`. The scaffold adopts an existing unconfigured-direct fallback tree only when it contains no files outside `.engifoundry/packages/` and `.engifoundry/artifacts/verification/`; it preserves those sparse PAK and Verify records unchanged while adding the complete scaffold. Any other existing root configuration or data tree is a path collision. On a collision or scaffold failure, report the exact paths and stop. For configuration modification, do not run the scaffold; invoke Configurator `status` once with `--init-modify` or `-InitModify`. That flag unconditionally clears only `.engifoundry/cache/configurator/` and starts a new modify flow.
 
 ## Relay Protocol
 

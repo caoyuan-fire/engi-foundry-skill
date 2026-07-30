@@ -3,7 +3,7 @@
 set -eu
 
 usage() {
-  echo "Usage: orch.sh create-phase|create-direct|create-package|append-job|check [options]" >&2
+  echo "Usage: orch.sh create-phase|create-direct|create-package|append-job|check [options] [--unconfigured-direct]" >&2
 }
 
 action="${1:-}"
@@ -16,6 +16,7 @@ package_id=""
 job_count=""
 title="Task goal"
 extension_ref=""
+unconfigured_direct=0
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -27,6 +28,7 @@ while [ "$#" -gt 0 ]; do
     --job-count) job_count="${2:-}"; shift 2 ;;
     --title) title="${2:-}"; shift 2 ;;
     --extension-ref) extension_ref="${2:-}"; shift 2 ;;
+    --unconfigured-direct) unconfigured_direct=1; shift ;;
     *) usage; exit 2 ;;
   esac
 done
@@ -42,16 +44,19 @@ fi
 
 project_root="$(cd "$project_root" && pwd -P)"
 root_config="$project_root/engifoundry.config.json"
-if [ ! -s "$root_config" ]; then
-  printf '%s\n' '{"status":"error","reason":"missing-root-config"}'
-  exit 2
-fi
-
 config_value() {
   sed -n "s/.*\"$1\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)\".*/\1/p" "$root_config" | sed -n '1p'
 }
 
-package_relative="$(config_value packageRoot)"
+if [ -s "$root_config" ]; then
+  package_relative="$(config_value packageRoot)"
+elif [ "$unconfigured_direct" -eq 1 ]; then
+  case "$action" in create-phase|create-direct|check) ;; *) printf '%s\n' '{"status":"error","reason":"unconfigured-direct-only"}'; exit 2 ;; esac
+  package_relative=".engifoundry/packages"
+else
+  printf '%s\n' '{"status":"error","reason":"missing-root-config"}'
+  exit 2
+fi
 case "$package_relative" in ""|/*|*..*) printf '%s\n' '{"status":"error","reason":"invalid-package-root"}'; exit 2 ;; esac
 package_root="$project_root/$package_relative"
 mkdir -p "$package_root"

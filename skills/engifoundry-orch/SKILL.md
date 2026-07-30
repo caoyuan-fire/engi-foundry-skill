@@ -5,9 +5,11 @@ description: Audit new engineering work and orchestrate Phase, PAK, and Job cont
 
 # EngiFoundry Orch
 
-`<project-root>` is the root of the target project and contains `engifoundry.config.json`. `<orch-skill-root>` is the directory containing this `SKILL.md`. These are independent locations: never infer the project root from the Skill installation path, and never look for bundled Orch resources under the project root.
+`<project-root>` is the root of the target project. It normally contains `engifoundry.config.json`; the Router-authorized unconfigured direct fallback is the only exception. `<orch-skill-root>` is the directory containing this `SKILL.md`. These are independent locations: never infer the project root from the Skill installation path, and never look for bundled Orch resources under the project root.
 
-Read `<project-root>/engifoundry.config.json`, the project-owned workspace guide, the Workflow config, and `<orch-skill-root>/references/contracts.md` before writing records. For `package`, also read the complete Executor/Reviewer config and schema. Every Planning Review uses the configured Reviewer under `engifoundry-review`.
+For configured work, read `<project-root>/engifoundry.config.json`, the project-owned workspace guide, the Workflow config, and `<orch-skill-root>/references/contracts.md` before writing records. For `package`, also read the complete Executor/Reviewer config and schema. Every Planning Review uses the configured Reviewer under `engifoundry-review`.
+
+For Router-authorized unconfigured direct fallback, read only `<orch-skill-root>/references/contracts.md`. Use `.engifoundry/packages/`, create or reuse `PHASE-001`, and create only a `direct` PAK with one concise Job. Do not run Audit or create project configuration, workspace, Workflow, Executor, Reviewer, Package, or delivery records. These sparse paths are compatible with later Init adoption.
 
 ## Boundary
 
@@ -57,6 +59,7 @@ Write execution input only under the configured package root. Reviewer Agents wr
 
 - macOS/Linux: `sh <orch-skill-root>/scripts/orch.sh create-phase|create-direct|create-package|append-job|check --project-root <project-root> [options]`
 - Windows: `powershell -ExecutionPolicy Bypass -File <orch-skill-root>/scripts/orch.ps1 -Action create-phase|create-direct|create-package|append-job|check -ProjectRoot <project-root> [options]`
+- Unconfigured direct fallback adds `--unconfigured-direct` or `-UnconfiguredDirect` to `create-phase`, `create-direct`, and `check`. The flag never authorizes `create-package` or `append-job`.
 
 Resolve the bundled script from `<orch-skill-root>/scripts/` and always pass `<project-root>` explicitly. Use the action matching the recorded mode or extension fact. Only when the correctly resolved script remains unavailable may the Agent use the complete reference contract manually.
 

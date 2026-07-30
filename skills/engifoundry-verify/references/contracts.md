@@ -30,6 +30,8 @@ Every concluded state attaches an immutable record as `execution.verificationRef
 <artifact-root>/verification/<phase-id>/<package-id>/VERIFY-001.json
 ```
 
+For unconfigured direct fallback, `<artifact-root>` is `.engifoundry/artifacts/`. A later Init preserves these verification records.
+
 Allocate `VERIFY-*` monotonically. Never overwrite or renumber an earlier attempt.
 
 ## Direct Verified Record

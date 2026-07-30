@@ -110,10 +110,34 @@ if [ "$command_name" = "check" ]; then
   exit 1
 fi
 
+is_fallback_data_root() {
+  [ -d "$data_root" ] || return 1
+  for path in "$data_root"/* "$data_root"/.[!.]* "$data_root"/..?*; do
+    [ -e "$path" ] || continue
+    [ ! -L "$path" ] || return 1
+    [ -d "$path" ] || return 1
+    case "$(basename "$path")" in packages|artifacts) ;; *) return 1 ;; esac
+  done
+  if [ -d "$data_root/artifacts" ]; then
+    for path in "$data_root/artifacts"/* "$data_root/artifacts"/.[!.]* "$data_root/artifacts"/..?*; do
+      [ -e "$path" ] || continue
+      [ ! -L "$path" ] || return 1
+      [ -d "$path" ] || return 1
+      [ "$(basename "$path")" = verification ] || return 1
+    done
+  fi
+  return 0
+}
+
+fallback_existing=0
+if [ -e "$data_root" ]; then
+  if is_fallback_data_root; then fallback_existing=1; else fallback_existing=2; fi
+fi
+
 collisions=""
 [ ! -e "$root_config" ] || collisions="$collisions
 $root_config"
-[ ! -e "$data_root" ] || collisions="$collisions
+[ "$fallback_existing" -ne 2 ] || collisions="$collisions
 $data_root"
 if [ -n "$collisions" ]; then
   echo "status: blocked"
@@ -143,6 +167,7 @@ installed_data=0
 installed_root=0
 gitignore_changed=0
 gitignore_existed=0
+fallback_backed_up=0
 committed=0
 cleanup() {
   if [ "$committed" -ne 1 ]; then
@@ -158,6 +183,9 @@ cleanup() {
     fi
     if [ "$installed_data" -eq 1 ]; then
       rm -rf "$data_root"
+    fi
+    if [ "$fallback_backed_up" -eq 1 ] && [ -d "$staging/fallback.backup" ]; then
+      mv "$staging/fallback.backup" "$data_root"
     fi
   fi
   rm -rf "$staging"
@@ -183,11 +211,20 @@ cp "$template_root/workflows.json" "$staging_data/workflows.json"
 cp "$template_root/engifoundry.config.json" "$staging/engifoundry.config.json"
 printf '%s\n%s\n' "$gitignore_rule" "$cache_gitignore_rule" > "$staging/.gitignore"
 
+if [ "$fallback_existing" -eq 1 ]; then
+  if [ -d "$data_root/packages" ]; then cp -R "$data_root/packages/." "$staging_data/packages/"; fi
+  if [ -d "$data_root/artifacts/verification" ]; then cp -R "$data_root/artifacts/verification/." "$staging_data/artifacts/verification/"; fi
+fi
+
 if ! check_scaffold "$staging"; then
   echo "status: failed"
   exit 1
 fi
 
+if [ "$fallback_existing" -eq 1 ]; then
+  mv "$data_root" "$staging/fallback.backup"
+  fallback_backed_up=1
+fi
 mv "$staging_data" "$data_root"
 installed_data=1
 
