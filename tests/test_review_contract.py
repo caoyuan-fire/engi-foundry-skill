@@ -6,6 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "engifoundry-review" / "SKILL.md"
 CONTRACT = ROOT / "skills" / "engifoundry-review" / "references" / "contracts.md"
+TASK_TEMPLATE = ROOT / "skills" / "engifoundry-review" / "references" / "reviewer-task.template.json"
 
 
 class ReviewContractTests(unittest.TestCase):
@@ -26,46 +27,72 @@ class ReviewContractTests(unittest.TestCase):
     def test_reviewer_protocol_locks_worker_identity_and_zero_delegation(self):
         skill = SKILL.read_text()
         contract = CONTRACT.read_text()
+        template = TASK_TEMPLATE.read_text()
+        envelope = json.loads(template)
         for value in (
             "engifoundry.reviewer-task/v1",
             "reviewer-worker",
-            '"controllerOwned": true',
-            '"delegationDepth": 1',
-            '"childAgentBudget": 0',
             "ENGIFOUNDRY_REVIEWER_TASK_V1",
             "structured-json",
             "text-envelope",
             "engifoundry.reviewer-handback/v1",
         ):
-            self.assertIn(value, skill + contract)
-        self.assertIn('"delegated": false', contract)
-        self.assertIn('"controlActions": []', contract)
+            self.assertIn(value, skill + contract + template)
+        self.assertTrue(envelope["controllerOwned"])
+        self.assertEqual(envelope["delegationDepth"], 1)
+        self.assertEqual(envelope["childAgentBudget"], 0)
+        self.assertFalse(envelope["rules"]["agentInvocation"])
         self.assertIn("reviewer-role-violation", skill)
         self.assertIn("must not arrange another Review", skill)
         self.assertIn("controlling Agent writes the canonical Review record", skill)
 
     def test_reviewer_task_embeds_complete_handback_schema(self):
         contract = CONTRACT.read_text()
-        task_protocol = contract.split("## Reviewer Task Protocol", 1)[1].split("## Reviewer Handback", 1)[0]
-        envelope = json.loads(task_protocol.split("```json", 1)[1].split("```", 1)[0])
+        envelope = json.loads(TASK_TEMPLATE.read_text())
         schema = envelope["handback"]["schema"]
+        self.assertEqual(
+            set(envelope),
+            {
+                "protocol", "role", "controllerOwned", "delegationDepth",
+                "childAgentBudget", "subject", "evidenceRefs", "rules", "handback",
+            },
+        )
         self.assertEqual(schema["type"], "object")
         self.assertFalse(schema["additionalProperties"])
         self.assertTrue(set(schema["required"]).issubset(schema["properties"]))
-        self.assertIn('"schema": {', task_protocol)
-        self.assertIn('"additionalProperties": false', task_protocol)
         for field in (
             "protocol", "role", "subject", "result", "evidenceRefs", "findings",
             "delegated", "controlActions", "exceptions",
         ):
-            self.assertIn(f'"{field}"', task_protocol)
-        self.assertIn('"required": [', task_protocol)
-        self.assertIn('"const": "engifoundry.reviewer-handback/v1"', task_protocol)
-        self.assertIn('"const": "reviewer-worker"', task_protocol)
-        self.assertIn('"const": false', task_protocol)
-        self.assertIn('"maxItems": 0', task_protocol)
-        self.assertIn("self-contained", task_protocol)
+            self.assertIn(field, schema["properties"])
+        self.assertEqual(schema["properties"]["protocol"]["const"], "engifoundry.reviewer-handback/v1")
+        self.assertEqual(schema["properties"]["role"]["const"], "reviewer-worker")
+        self.assertFalse(schema["properties"]["delegated"]["const"])
+        self.assertEqual(schema["properties"]["controlActions"]["maxItems"], 0)
+        self.assertIn("copy the complete template object", contract)
+        self.assertIn("Replace only `subject` and `evidenceRefs`", contract)
+        self.assertIn("self-contained", contract)
         self.assertIn("format-only reference is invalid", SKILL.read_text())
+        self.assertIn("reviewer-task.template.json", SKILL.read_text())
+        self.assertIn("Reviewer Worker uses the complete schema already embedded", SKILL.read_text())
+        self.assertIn("does not read the task template", SKILL.read_text())
+
+    def test_reviewer_consumer_is_tolerant_of_nonsemantic_output_noise(self):
+        skill = SKILL.read_text()
+        contract = CONTRACT.read_text()
+        for value in (
+            "strict production and tolerant consumption",
+            "surrounding prose, Markdown fences, and transport metadata",
+            "projects it onto schema-defined fields",
+            "Unknown fields are discarded",
+            "exactly one semantically valid candidate",
+            "must not retry merely because",
+            "multiple semantically valid candidates",
+            "missing required fields",
+            "Hard identity or recursion evidence overrides tolerance",
+        ):
+            self.assertIn(value, skill + contract)
+        self.assertIn("writes only the normalized recognized fields", contract)
 
     def test_reviewer_selection_uses_complete_project_config(self):
         content = SKILL.read_text()

@@ -17,13 +17,15 @@ Read the configured Reviewer's recorded input capabilities and construct protoco
 
 A session receiving this protocol task is already the Reviewer Worker. It must not arrange another Review, invoke an Executor, subagent, or Agent CLI, repair the subject, route project work, or write control records. It inspects only the declared subject and returns one `engifoundry.reviewer-handback/v1` object.
 
-The controlling Agent validates the returned identity before accepting the conclusion. A missing or incorrect worker role, `delegated: true`, non-empty `controlActions`, attempted Agent, Executor, or Reviewer invocation, control-record writes, repair, or controlling-session behavior is `reviewer-role-violation`. Reject the complete handback even when its conclusion appears usable. Retry only with the canonical envelope when bounded correction remains safe; never repair the prompt ad hoc or accept recursively delegated Review.
+Apply the reference contract's strict production and tolerant consumption rules to normalize raw Reviewer output. Do not retry merely because one semantically valid handback has surrounding prose or unknown fields.
+
+Validate normalized identity before accepting a conclusion. A wrong role, `delegated: true`, non-empty `controlActions`, further Agent or worker invocation, control-record writes, repair, or controlling behavior is `reviewer-role-violation`; reject the handback even when its conclusion appears usable. Retry only for missing or ambiguous required semantics or another safely correctable invalid handback; never repair the prompt ad hoc or accept recursively delegated Review.
 
 Objective unavailability before a conclusion makes Review unavailable; record the factual blocker and do not silently substitute another Reviewer. `pass` and `rework-required` are conclusions, not selection failures; never repeat Review to seek a preferred result. A new Review requires a changed subject, an invalid prior attempt, or an explicit multiple-Review requirement.
 
 When no eligible fresh-context mechanism is actually available after inspecting host capabilities, Review is unavailable. Record that objective fact in the subject state; do not fabricate a Review attempt or reuse the producing context.
 
-Read `./engifoundry.config.json`, the project-owned workspace guide, [contracts.md](references/contracts.md), the complete subject, its applicable requirements and contracts, and the evidence needed to assess it. Do not rely on handback summaries when primary evidence is available.
+The controlling Agent reads `./engifoundry.config.json`, the project-owned workspace guide, [contracts.md](references/contracts.md), and [reviewer-task.template.json](references/reviewer-task.template.json) in full. The Reviewer Worker uses the complete schema already embedded in its task and does not read the task template. Review the complete subject, applicable requirements, and evidence; do not rely on handback summaries when primary evidence is available.
 
 ## Direct Review Profile
 

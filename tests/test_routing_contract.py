@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ROUTER = ROOT / "skills" / "engifoundry-router" / "SKILL.md"
+RUNTIME_RULES = ROOT / "skills" / "engifoundry-router" / "references" / "runtime-rules.md"
 ORCH = ROOT / "skills" / "engifoundry-orch" / "SKILL.md"
 EXEC = ROOT / "skills" / "engifoundry-exec" / "SKILL.md"
 VERIFY = ROOT / "skills" / "engifoundry-verify" / "SKILL.md"
@@ -35,6 +36,17 @@ class RoutingContractTests(unittest.TestCase):
         self.assertIn("childAgentBudget: 0", content)
         self.assertIn("another Review", content)
         self.assertIn("control-record writes", content)
+
+    def test_delegated_output_is_requested_strictly_and_consumed_tolerantly(self):
+        content = ROUTER.read_text()
+        self.assertIn("## Delegated Output Discipline", content)
+        self.assertIn("zero-noise output", content)
+        self.assertIn("only the requested handback", content)
+        self.assertIn("strict production requirement", content)
+        self.assertIn("tolerant semantic consumption", content)
+        self.assertIn("must not retry solely because", content)
+        self.assertIn("required semantics are missing or ambiguous", content)
+        self.assertIn("identity or delegation boundaries", content)
 
     def test_contract_continuation_is_fact_driven(self):
         orch = ORCH.read_text()
@@ -120,7 +132,11 @@ class RoutingContractTests(unittest.TestCase):
         self.assertIn("later explicit Init preserves and adopts", content)
 
     def test_group_rules_make_direct_light_but_closure_mandatory(self):
-        content = ROUTER.read_text()
+        router = ROUTER.read_text()
+        content = RUNTIME_RULES.read_text()
+        self.assertIn("Before applying any runtime contract or direct work", router)
+        self.assertIn("runtime-rules.md", router)
+        self.assertIn("in full", router)
         for rule in (
             "keep execution maximally light",
             "controlling Agent implements",
@@ -135,7 +151,7 @@ class RoutingContractTests(unittest.TestCase):
         self.assertIn("light process never relaxes this closure requirement", content)
 
     def test_contract_is_the_global_continuation_standard(self):
-        content = ROUTER.read_text()
+        content = RUNTIME_RULES.read_text()
         self.assertIn("current authorized contract is the controlling standard", content)
         self.assertIn("observed reality can still be reconciled", content)
         self.assertIn("objective evidence that reconciliation is impossible", content)
@@ -147,20 +163,20 @@ class RoutingContractTests(unittest.TestCase):
         self.assertIn("scenarios outside those boundaries cannot become blocking", content)
 
     def test_group_rules_do_not_declare_superpowers_integration(self):
-        content = ROUTER.read_text()
+        content = RUNTIME_RULES.read_text()
         self.assertNotIn("Superpowers", content)
         self.assertNotIn("optional discipline enhancers", content)
         self.assertNotIn("pass their applicable instructions through", content)
 
     def test_package_repository_boundary_requires_explicit_inclusion(self):
-        content = ROUTER.read_text()
+        content = RUNTIME_RULES.read_text()
         self.assertIn("`.engifoundry/packages/` is outside the scope", content)
         self.assertIn('"commit the current changes"', content)
         self.assertIn('"commit everything"', content)
         self.assertIn("Only explicit task-package inclusion authorizes overriding", content)
 
     def test_pause_points_have_human_readable_records(self):
-        content = ROUTER.read_text()
+        content = RUNTIME_RULES.read_text()
         self.assertIn("## Pause Records", content)
         self.assertIn("PAUSE-<NNN>.md", content)
         self.assertIn("execution summary, current engineering state, or human acceptance checklist", content)

@@ -17,15 +17,19 @@ When the root configuration is absent, Entry loads this Router only for an expli
 
 For an explicit actionable EngiFoundry request without complete Initialization, do not require or silently perform Init. The Agent may concisely suggest initialization for project preferences, Package planning, Executor delegation, or configured automation, then continues the current request without waiting for that choice.
 
-Use controlling-Agent `direct` regardless of task complexity because unconfigured work has no authorized heavyweight preferences or Executor contract. Do not read missing configuration, run Audit, create a `package` PAK, invoke Exec or Deliver, or infer project preferences. Read Orch only for its unconfigured direct record contract, create the minimal PAK and `JOB-001` under the default `.engifoundry/packages/`, then implement under Group Rules. Preserve the basic discipline explicitly: use test-first development for behavior changes when feasible, debug from reproduced evidence, select task-appropriate Test evidence, and close through mandatory Verify under the default `.engifoundry/artifacts/verification/`. Creating these sparse task records is not project initialization and must not create `engifoundry.config.json` or preference files. A later explicit Init preserves and adopts these records.
+Use controlling-Agent `direct` regardless of task complexity; no heavyweight preferences or Executor contract exist. Do not read missing configuration, run Audit, create a `package` PAK, invoke Exec or Deliver, or infer preferences. Read Orch only for the unconfigured direct record contract and create the minimal PAK and `JOB-001` under the default `.engifoundry/packages/`. Implement under Group Rules: use test-first development for behavior changes when feasible, debug from reproduced evidence, select task-appropriate Test evidence, and close through mandatory Verify under the default `.engifoundry/artifacts/verification/`. These sparse records are not initialization, create no configuration or preferences, and a later explicit Init preserves and adopts them.
 
 ## Executor Worker Mode
 
-An input carrying protocol `engifoundry.executor-task/v1` is a delegated Executor task, not a controlling-session request. Treat its declared `role: executor-worker`, `controllerOwned: true`, `delegationDepth: 1`, and `childAgentBudget: 0` as a hard identity boundary. Execute only its referenced Job contract and return one object conforming to the complete handback schema embedded in the task; never guess the format or search for another schema. Runtime contract selection, project-state routing, Executor, Reviewer, subagent, or Agent CLI invocation, control-record changes, and controlling-Agent behavior are forbidden in this mode. This rule applies whether the envelope arrives through native structured input, a system/instruction channel, or the canonical plain-text wrapper.
+Protocol `engifoundry.executor-task/v1` places the receiver in delegated `role: executor-worker`, not the controlling session. `controllerOwned: true`, `delegationDepth: 1`, and `childAgentBudget: 0` are hard boundaries. Execute only the referenced Job and return one object matching the embedded schema. Runtime contract selection, project routing, further Agent or worker invocation, control-record changes, and controlling-Agent behavior are forbidden, regardless of input channel.
 
 ## Reviewer Worker Mode
 
-An input carrying protocol `engifoundry.reviewer-task/v1` is a delegated Review task, not a request to arrange Review or act as the controlling session. Treat its declared `role: reviewer-worker`, `controllerOwned: true`, `delegationDepth: 1`, and `childAgentBudget: 0` as a hard identity boundary. Inspect only the referenced subject and evidence, apply `engifoundry-review`, and return one object conforming to the complete handback schema embedded in the task; never guess the format or search for another schema. Runtime contract selection, project-state routing, implementation or repair, Executor, another Review, subagent or Agent CLI invocation, control-record writes, and controlling-Agent behavior are forbidden in this mode. This rule applies whether the envelope arrives through native structured input, a system/instruction channel, or the canonical plain-text wrapper.
+Protocol `engifoundry.reviewer-task/v1` places the receiver in delegated `role: reviewer-worker`, not the controlling session. `controllerOwned: true`, `delegationDepth: 1`, and `childAgentBudget: 0` are hard boundaries. Inspect only the referenced subject and evidence, apply `engifoundry-review`, and return one object matching the embedded schema. Runtime routing, implementation or repair, Executor, another Review, further Agent invocation, control-record writes, and controlling-Agent behavior are forbidden, regardless of input channel.
+
+## Delegated Output Discipline
+
+For a machine-readable handback, require zero-noise output containing only the requested handback. This strict production requirement pairs with tolerant semantic consumption: normalize one complete result and must not retry solely because of wrapper noise or unknown fields. Retry or reject only when required semantics are missing or ambiguous, recognized values conflict, dynamic references mismatch, or identity or delegation boundaries are violated. Persist only recognized fields; role contracts define extraction details.
 
 ## Node Contracts
 
@@ -76,23 +80,9 @@ The Agent selects, combines, and rereads the Skill contracts needed to complete 
 
 Every current PAK declares `executionMode` as `direct`, `package`, or `migration`; mode is never inferred from record structure. A missing mode is valid only for a provenance-confirmed migrated legacy record. `direct` uses its minimal PAK record without Package planning, Exec, or Deliver, but always closes through Verify. `package` uses recorded state signals. Migration PAKs are historical, preserved without runtime Review, challenge, or routing.
 
-## Repository Boundary
+## Runtime Rules
 
-`.engifoundry/packages/` is outside the scope of every stage, check-in, commit, and push request unless the user explicitly states that task packages are to be included in repository history. Broad requests such as "commit the current changes", "commit everything", or their equivalents leave this boundary unchanged. Only explicit task-package inclusion authorizes overriding the configured `.gitignore` rule for this directory.
-
-## Pause Records
-
-When packaged work pauses before completion because user or external input is required, the Agent writes one concise human-readable `<artifact-root>/records/<phase-id>/<package-id>/PAUSE-<NNN>.md` before ending the turn. Allocate the identifier monotonically and keep each file immutable. Its content matches the pause fact: an execution summary, current engineering state, or human acceptance checklist as applicable. Include the reason, relevant evidence, required input, and next entry point without duplicating machine records. Automatic continuation and completed delivery are not pause points.
-
-## Group Rules
-
-The current authorized contract is the controlling standard. Continue whenever observed reality can still be reconciled with it through permitted work. A pause or `blocked` conclusion requires objective evidence that reconciliation is impossible within the current contract, or that a user or external fact explicitly required by the contract is currently unavailable. Difficulty, uncertainty, failed attempts, Review count, implementation preference, or the absence of an immediately known solution never establishes an interruption.
-
-Quality improvement remains a Package Review goal within the contract's recorded operating assumptions, project baseline rules, and observed evidence. Direct Review follows its bounded requirement-first profile. Scale, concurrency, threat, availability, or usage scenarios outside those boundaries cannot become blocking unless evidence shows that a recorded assumption is false or a material risk is reachable inside the declared boundary.
-
-For `direct`, keep execution maximally light while enforcing a hard closure gate. The controlling Agent implements the bounded requirement itself and decides whether any Test or fresh-context Review is useful. Review is permitted but never mandatory merely because the task is direct. Test selection follows the task: for example, behavior or UI work may require real runtime or device evidence, while a deterministic path bug may be best proved by a focused unit test. TDD applies only when the task explicitly requires it or test-first work is genuinely necessary to establish the behavior boundary. Before delivery, Verify is mandatory and must prove that the requirement is satisfied, the implementation has not drifted from authorized scope, and the result is acceptably evidenced. A light process never relaxes this closure requirement.
-
-For `package`, apply its recorded engineering discipline, Review decisions, and full Verify and Deliver contracts. Package structure carries the additional controls justified by heavyweight work.
+Before applying any runtime contract or direct work, read [runtime-rules.md](references/runtime-rules.md) in full. Also read it before any check-in, commit, push, or pause action. Its Repository Boundary, Pause Records, and Group Rules are binding.
 
 ## Supporting Skills
 

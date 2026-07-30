@@ -5,7 +5,7 @@ description: Execute heavyweight ready EngiFoundry Package Jobs in dependency or
 
 # EngiFoundry Exec
 
-Read `./engifoundry.config.json`, the project-owned workspace guide, the complete Executor and Workflow config files, and [contracts.md](references/contracts.md). Follow the Executor config's `schemaRef` and read that complete schema before selecting or invoking an Executor. Do not extract only `executor`, `command`, or `usage`; the surrounding fields and every declared Gate remain binding. Then read the Phase, PAK, and Job contracts before acting.
+Read `./engifoundry.config.json`, the project-owned workspace guide, the complete Executor and Workflow config files, [contracts.md](references/contracts.md), and [executor-task.template.json](references/executor-task.template.json) in full. Follow the Executor config's `schemaRef` and read that complete schema before selecting or invoking an Executor. Do not extract only `executor`, `command`, or `usage`; the surrounding fields and every declared Gate remain binding. Then read the Phase, PAK, and Job contracts before acting.
 
 ## Boundary
 
@@ -17,7 +17,9 @@ Use only the single configured `executor`. It is usable only when its configured
 
 Run bounded work from the project root, provide only the selected Job contract paths and required concise handback, and inspect actual process state before deciding availability. The controlling session owns all routing, orchestration, Review, Verify, delivery, and control-record writes. A running or quiet process is not unavailable; inspect available liveness facts before making that conclusion. Do not persist prompts, raw streams, or transient process state.
 
-Validate the returned handback identity before accepting any work result. Missing or incorrect worker role, `delegated: true`, non-empty `controlActions`, an attempted Agent/Executor/Reviewer invocation, or evidence that the worker acted as controller is `executor-role-violation`. Stop that invocation, inspect its actual workspace effects, and reject its handback. This is an execution failure, not `gate.executorUnavailable`; retry only with the canonical envelope when bounded correction remains safe. Never repair the prompt ad hoc or accept recursively delegated work.
+Apply the reference contract's strict production and tolerant consumption rules to normalize raw Executor output. Do not retry merely because one semantically valid handback has surrounding prose or unknown fields.
+
+Validate normalized identity before accepting work. A wrong role, `delegated: true`, non-empty `controlActions`, further Agent or worker invocation, or controlling behavior is `executor-role-violation`: stop, inspect workspace effects, and reject the handback. This is an execution failure, not `gate.executorUnavailable`. Retry only for missing or ambiguous required semantics or another safely correctable invalid handback. Never repair the prompt ad hoc or accept recursively delegated work.
 
 Evaluate `gate.executorUnavailable` before any fallback. A missing command, failed authentication, unavailable pinned model, or inability to start the verified invocation is objective unavailability. Stop the task and ask whether the current controlling session may take over. Proceed only after explicit approval; that approval applies to the current task and never rewrites project configuration. Do not silently substitute another CLI, model, or Agent. A started invocation that returns incorrect output, failing tests, or another work result is an execution failure and follows normal debugging or rework rules, not this Gate.
 
@@ -32,9 +34,7 @@ Apply all four rules:
 3. **Review:** Apply the Job's `reviewRequired`. When true, output and fresh evidence lead to `pending-review`, and a genuinely fresh Reviewer reads `engifoundry-review`. When false, required outputs and execution evidence can complete Review facts without an independent Review record. Scope expansion, failed required checks, shared-interface changes, or material security, data, compatibility, destructive, or delivery risk set `reviewRequired` to true before completion.
 4. **Verification before completion:** Produce fresh, task-appropriate execution evidence for Review. Failed checks are failed results. Do not claim a Job complete from Executor handback alone.
 
-Review correction is governed by contract satisfaction and the new-finding limits in Review, never by an attempt count. Continue bounded implementation, investigation, and fresh Review whenever observed reality can still be reconciled with the current contract through permitted work. Follow a stable, evidenced correction path immediately when one exists; otherwise continue systematic debugging. Pause only when objective evidence meets the `blocked` threshold, a contract-required user or external fact is unavailable, or the user explicitly bounds the work. Rework never permits scope expansion, forbidden edits, skipped verification, or self-approval.
-
-A stable correction path identifies bounded changes within allowed areas, addresses the cited contract fact, has runnable verification, and requires no unauthorized contract change. Its absence is a reason to investigate, not to interrupt.
+Review correction is governed by contract satisfaction and Review's new-finding limits, never an attempt count. Read Review and apply its complete convergence rules. Continue while observed reality can still be reconciled with the contract. Follow a stable, evidenced correction path immediately when it identifies bounded changes within allowed areas, addresses the cited fact, has runnable verification, and needs no unauthorized contract change; otherwise continue systematic debugging. Its absence is a reason to investigate, not to interrupt. Pause only when objective evidence meets the `blocked` threshold, a contract-required user or external fact is unavailable, or the user bounds the work. Rework never permits scope expansion, forbidden edits, skipped verification, or self-approval.
 
 ## Completion
 
