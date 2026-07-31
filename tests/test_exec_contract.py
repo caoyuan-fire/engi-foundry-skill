@@ -49,21 +49,34 @@ class ExecContractTests(unittest.TestCase):
         contract = CONTRACT.read_text()
         self.assertIn("`approval-pending`: current execution evidence and any required Review passed", skill)
         self.assertIn("User approval supplies the missing completion fact", skill)
-        self.assertIn("recorded in `reworkFacts`", skill)
+        self.assertIn("user, or Deliver finding that requires Job correction in `reworkFacts`", skill)
         self.assertIn("| `approval-pending` |", contract)
         self.assertIn("`user-rejected` exception", contract)
+
+    def test_rework_facts_preserve_source_and_evidence_semantics(self):
+        skill = SKILL.read_text()
+        contract = CONTRACT.read_text()
+        for value in ('"source": "self-test"', '"contractRefs"', '"evidenceRefs"'):
+            self.assertIn(value, contract)
+        for source in ("`self-test`", "`review`", "`user`", "`delivery`"):
+            self.assertIn(source, contract)
+        self.assertIn("every actionable self-test, Review, user, or Deliver finding", skill)
+        self.assertIn("Only a `reworkFacts` entry whose `source` is `user`", contract)
+        self.assertIn("are not mislabeled or duplicated as user rejection", contract)
+        self.assertIn("legacy entry without `source`", contract)
 
     def test_exec_continues_from_recorded_facts(self):
         content = SKILL.read_text()
         self.assertIn("`jobs-completed` is the fact that lets the Agent read Verify", content)
         self.assertNotIn("loaded for this turn", content)
 
-    def test_rework_has_a_hard_upstream_invalidation_floor(self):
+    def test_upstream_rework_is_discouraged_without_an_absolute_ban(self):
         skill = SKILL.read_text()
         contract = CONTRACT.read_text()
-        self.assertIn("dependency alone never invalidates", skill)
-        self.assertIn("violated its own contract", skill)
-        self.assertIn("causal evidence", skill)
+        self.assertIn("reopening a completed upstream Job is discouraged", skill)
+        self.assertIn("Dependency or a non-blocking finding alone does not justify reopening", skill)
+        self.assertIn("appropriate correction boundary", skill)
+        self.assertIn("minimum affected work", skill)
         self.assertIn("no separate reopen state", contract)
 
     def test_review_is_dynamic_but_clean_context_stays_required(self):

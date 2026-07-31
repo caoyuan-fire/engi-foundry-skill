@@ -9,7 +9,7 @@
 | `pending-review` | `reviewRequired` is true and required output and fresh evidence exist, but Review has not concluded. A pass `reviewRef` means only approval or final recording remains. |
 | `approval-pending` | Current execution evidence and any required Review passed, but `job-approval` still lacks the user's decision. |
 | `completed` | Required outputs and evidence exist, required Review passed or `reviewRequired` is false, and configured approval is satisfied. |
-| `rework-required` | Current blocking Review, Deliver rejection, or user evidence shows a correctable failure to satisfy the current authorized contract. Verify never schedules Job rework. |
+| `rework-required` | Current self-test evidence, blocking Review, Deliver rejection, or user evidence shows a correctable failure to satisfy the current authorized contract. Verify never schedules Job rework. |
 | `blocked` | An objective condition prevents execution or Review, or safe resolution requires a user-authorized contract, design, scope, or authority change. |
 
 | Package execution status | Current fact |
@@ -20,7 +20,7 @@
 | `rework-required` | Current evidence requires correction within the authorized contract before all Jobs can again be complete. |
 | `blocked` | An objective execution condition remains unresolved or safe continuation requires a user-authorized contract decision. |
 
-There is no separate reopen state. Dependency alone never changes an upstream completed Job. Newer evidence may change one only when a blocking finding cites that Job's own violated contract, invalidated evidence, causal fact, and why downstream correction is insufficient; older records remain preserved.
+There is no separate reopen state. Reopening an upstream completed Job is discouraged, and dependency or a non-blocking finding alone does not justify it. Newer evidence may change one when it identifies that Job as the appropriate correction boundary; record the finding in that Job's `reworkFacts`, limit rework to the minimum affected work, and preserve older records.
 
 ## Result Location
 
@@ -90,18 +90,21 @@ Allowed exception types are `executor-unavailable`, `executor-fallback`, `contra
 
 Each exception states an objective fact. Add `executorId` or `evidenceRef` only when relevant. Never use exceptions as a progress log.
 
-Each fact in `job.config.json.reworkFacts` must appear as a `user-rejected` exception in the completed Job result.
+Only a `reworkFacts` entry whose `source` is `user` appears as a `user-rejected` exception in the completed Job result. Self-test, Review, and Deliver findings remain durable through `reworkFacts` and their referenced evidence and are not mislabeled or duplicated as user rejection. A legacy entry without `source` retains its recorded fact and is mapped to `user-rejected` only when its provenance explicitly establishes user rejection.
 
 Each `reworkFacts` entry has this shape:
 
 ```json
 {
   "kind": "implementation",
-  "fact": "The reviewed step still requires an unwanted manual action."
+  "source": "self-test",
+  "fact": "Release during an in-flight platform wait terminates the process.",
+  "contractRefs": ["JOB-002:release-safety"],
+  "evidenceRefs": [".engifoundry/artifacts/verification/PHASE-001/PAK-001/JOB-003-TARGET.md"]
 }
 ```
 
-Kind is `implementation` or `contract`. Store the user's actionable fact, not conversation text or a proposed solution.
+Kind is `implementation` or `contract`. Source is `self-test`, `review`, `user`, or `delivery`. New entries always record `source`; provenance-confirmed legacy entries without it remain valid. `contractRefs` and `evidenceRefs` are arrays and are included when those references exist. Store the actionable quality fact, not conversation text or a proposed solution.
 
 ## Executor Task Protocol
 
