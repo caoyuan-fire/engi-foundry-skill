@@ -6,6 +6,15 @@ authority. Probe work is silent under the Relay Protocol, and every result is
 returned through Configurator `resolve`; never edit Configurator state or
 project configuration directly.
 
+## Contents
+
+- [Probe Layers](#probe-layers)
+- [User-scoped Selection Catalog](#user-scoped-selection-catalog)
+- [User-scoped Capability Cache](#user-scoped-capability-cache)
+- [Custom CLI Resolution](#custom-cli-resolution)
+- [Agent Input Capability Probes](#agent-input-capability-probes)
+- [Safety and Result Discipline](#safety-and-result-discipline)
+
 ## Probe Layers
 
 Init uses two distinct probe layers:
@@ -23,6 +32,36 @@ Init uses two distinct probe layers:
 The cache is an optimization, never availability authority. Project-owned
 `executors.json` remains the complete runtime configuration, and runtime Gates
 still decide current authentication, model, and invocation availability.
+
+## User-scoped Selection Catalog
+
+Configurator maintains a role-independent catalog of successfully resolved
+custom CLI and model selections. It uses the same platform application-data
+root as the capability cache, under `selections/v1`. Catalog records contain
+only the canonical Executor ID, display label, executable command, last
+resolved path and version, model selection, pre-capability text usage, and the
+original user description. They never contain credentials, probe input, or raw
+output.
+
+Merge catalog selections into both `executor.choice` and `reviewer.choice`
+after currently installed known CLIs and before the final Custom branch. Keep
+the current-flow inherited custom Reviewer option as a cache-failure fallback.
+Deduplicate selections by Executor ID, model, and pre-probe usage; the catalog
+is role-independent, while capability conclusions remain role-specific.
+
+Before listing a catalog selection, structurally validate its record, resolve
+its single executable command, and run the same bounded `command --version`
+existence probe used for known CLIs. Omit unavailable, malformed, or unreadable
+records. Show the current discovered version. A current path or version that
+differs from the catalog's last observation may still be listed, but it cannot
+match the role capability cache and therefore requires the full isolated probe
+after selection.
+
+Persist or refresh a catalog selection only after custom CLI availability and
+that role's capability stage have concluded. Catalog failure never fails Init
+or removes the current interaction's inherited custom Reviewer option. Old
+capability records without catalog metadata remain usable for exact capability
+cache hits but are not reconstructed or guessed into catalog choices.
 
 ## User-scoped Capability Cache
 

@@ -62,6 +62,7 @@ options_root="$state_root/options"
 script_dir="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)"
 verifier="$script_dir/verify.sh"
 probe_cache="$script_dir/probe-cache.sh"
+selection_catalog="$script_dir/selection-catalog.sh"
 
 json_escape() {
   printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/	/\\t/g' -e 's//\\r/g'
@@ -238,6 +239,43 @@ add_option() {
   done
 }
 
+option_exists() {
+  target_id="$1"; target_model="$2"; target_usage="$3"
+  count="$(read_value option-count)"; count="${count:-0}"
+  number=1
+  while [ "$number" -le "$count" ]; do
+    existing_id="$(cat "$options_root/id.$number")"
+    if [ "$existing_id" = inherited-custom ]; then existing_id="$(read_value executor-id)"; fi
+    if [ "$existing_id" = "$target_id" ] && \
+       [ "$(cat "$options_root/model.$number")" = "$target_model" ] && \
+       [ "$(cat "$options_root/usage.$number")" = "$target_usage" ]; then
+      return 0
+    fi
+    number=$((number + 1))
+  done
+  return 1
+}
+
+append_cached_options() {
+  catalog_options="$options_root/catalog"
+  sh "$selection_catalog" list --output-root "$catalog_options" >/dev/null 2>&1 || return 0
+  for candidate in "$catalog_options"/candidate-*; do
+    [ -d "$candidate" ] || continue
+    candidate_id="$(cat "$candidate/executor-id")"
+    candidate_label="$(cat "$candidate/label")"
+    candidate_command="$(cat "$candidate/command")"
+    candidate_model="$(cat "$candidate/model")"
+    candidate_usage="$(cat "$candidate/usage")"
+    candidate_original="$(cat "$candidate/original-description")"
+    option_exists "$candidate_id" "$candidate_model" "$candidate_usage" && continue
+    if candidate_path="$(resolve_command_path "$candidate_command")" && candidate_version="$(run_version "$candidate_command")"; then
+      [ -z "$candidate_original" ] || candidate_label="$candidate_original"
+      add_option "$candidate_id" "$candidate_label" "$candidate_command" "$candidate_version" \
+        cached "$candidate_original" "$candidate_model" "$candidate_usage" "$candidate_path"
+    fi
+  done
+}
+
 discover_options() {
   role="$1"
   clear_options
@@ -263,6 +301,7 @@ discover_options() {
         custom "$(read_value executor-original)" "$(read_value executor-model)" "$inherited_usage" "$inherited_command_path"
     fi
   fi
+  append_cached_options
   if [ "$locale" = zh-CN ] || [ "$locale" = zh ]; then custom_label="自定义"; else custom_label="Custom"; fi
   add_option custom "$custom_label" "" "" branch "" "" "" ""
 }
@@ -457,6 +496,21 @@ store_confirmed_capabilities() {
     --state-root "$state_root" >/dev/null 2>&1 || true
 }
 
+store_selection() {
+  role="$1"
+  source="$(read_value "$role-source")"
+  case "$source" in custom|cached) ;; *) return 0 ;; esac
+  sh "$selection_catalog" store \
+    --executor-id "$(read_value "$role-id")" \
+    --label "$(read_value "$role-label")" \
+    --command "$(read_value "$role-command")" \
+    --command-path "$(read_value "$role-command-path")" \
+    --command-version "$(read_value "$role-command-version")" \
+    --model "$(read_value "$role-model")" \
+    --usage "$(read_value "$role-probe-usage")" \
+    --original-description "$(read_value "$role-original")" >/dev/null 2>&1 || true
+}
+
 validate_choice() {
   count="$(read_value option-count)"
   source_ids=""
@@ -643,6 +697,7 @@ if [ "$action" = resolve ]; then
     write_value "$probe_role-role-channel" "$role_channel"; write_value "$probe_role-schema-enforced" "$schema_enforced"
     write_value "$probe_role-output-mode" "$output_mode"
     if [ "$resolution_status" = confirmed ]; then store_confirmed_capabilities "$probe_role"; fi
+    store_selection "$probe_role"
     if [ "$probe_role" = executor ]; then write_value phase reviewer-choice; else write_value phase automation; fi
     increment_revision; emit_current; exit 0
   fi

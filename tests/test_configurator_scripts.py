@@ -23,6 +23,7 @@ class ConfiguratorScriptsTests(unittest.TestCase):
         self.assertIn("[probing.md](references/probing.md)", content)
         self.assertIn("resolve-and-probe-cli", probe_contract)
         self.assertIn("<command> --version", probe_contract)
+        self.assertIn("User-scoped Selection Catalog", probe_contract)
         self.assertIn("User-scoped Capability Cache", probe_contract)
         self.assertIn("A modification request always restarts the same complete four-question flow", content)
         self.assertIn("emit no model-authored conversational text", content)
@@ -45,6 +46,8 @@ class ConfiguratorScriptsTests(unittest.TestCase):
                 self.assertIn(capability, script_content)
         posix_cache = (SCRIPTS / "probe-cache.sh").read_text()
         windows_cache = (SCRIPTS / "probe-cache.ps1").read_text()
+        posix_catalog = (SCRIPTS / "selection-catalog.sh").read_text()
+        windows_catalog = (SCRIPTS / "selection-catalog.ps1").read_text()
         self.assertIn("Library/Application Support/EngiFoundry", posix_cache)
         self.assertIn("XDG_DATA_HOME", posix_cache)
         self.assertIn("LocalApplicationData", windows_cache)
@@ -52,6 +55,9 @@ class ConfiguratorScriptsTests(unittest.TestCase):
             self.assertIn("contract-version", cache_script)
             self.assertIn("command-version", cache_script)
             self.assertIn("probe-usage", cache_script)
+        for catalog_script in (posix_catalog, windows_catalog):
+            self.assertIn("selections/v1", catalog_script)
+            self.assertIn("original-description", catalog_script)
 
     def init_project(self, project):
         result = subprocess.run(
@@ -174,6 +180,78 @@ class ConfiguratorScriptsTests(unittest.TestCase):
             state_root = second / ".engifoundry" / "cache" / "configurator"
             self.assertEqual((state_root / "executor-input-mode").read_text(), "structured-json")
             self.assertEqual((state_root / "reviewer-role-channel").read_text(), "system")
+
+    def test_custom_selection_catalog_is_shared_by_both_role_questions(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as bin_tmp:
+            root = Path(tmp)
+            first = root / "first"
+            second = root / "second"
+            third = root / "third"
+            first.mkdir()
+            second.mkdir()
+            third.mkdir()
+            bin_dir = Path(bin_tmp)
+            env = self.fake_cli_env(bin_dir, "codex")
+            version_count = bin_dir / "version-count"
+            env["VERSION_COUNT_FILE"] = str(version_count)
+            description = "Codex 固定模型"
+            model = "gpt-catalog-model"
+            usage = "codex exec --model gpt-catalog-model {prompt}"
+
+            self.init_project(first)
+            state = self.run_configure(first, env=env)
+            custom = state["question"]["options"][-1]["displayNumber"]
+            self.run_configure(first, "answer", "--user-input", str(custom), env=env)
+            self.run_configure(first, "answer", "--user-input", description, env=env)
+            self.run_configure(
+                first, "resolve", "--resolution-status", "confirmed",
+                "--executor-id", "codex-cli", "--label", "Catalog Codex",
+                "--command", "codex", "--model", model, "--usage", usage, env=env,
+            )
+            state = self.resolve_executor_capabilities(first, env, structured=True)
+            inherited = next(option for option in state["question"]["options"] if option["label"] == description)
+            self.run_configure(
+                first, "answer", "--user-input", str(inherited["displayNumber"]), env=env,
+            )
+            self.resolve_reviewer_capabilities(first, env, structured=True)
+
+            version_count.write_text("0")
+            self.init_project(second)
+            state = self.run_configure(second, env=env)
+            cached = next(option for option in state["question"]["options"] if option["label"] == description)
+            self.assertEqual(cached["version"], "codex 1.2.3")
+            self.assertGreater(int(version_count.read_text()), 0)
+            state = self.run_configure(
+                second, "answer", "--user-input", str(cached["displayNumber"]), env=env,
+            )
+            self.assertEqual(state["question"]["id"], "reviewer.choice")
+            reviewer_cached = next(option for option in state["question"]["options"] if option["label"] == description)
+            state = self.run_configure(
+                second, "answer", "--user-input", str(reviewer_cached["displayNumber"]), env=env,
+            )
+            self.assertEqual(state["question"]["id"], "workflow.automation")
+
+            changed_env = env.copy()
+            changed_env["FAKE_CLI_VERSION"] = "2.0.0"
+            self.init_project(third)
+            state = self.run_configure(third, env=changed_env)
+            changed = next(option for option in state["question"]["options"] if option["label"] == description)
+            self.assertEqual(changed["version"], "codex 2.0.0")
+            state = self.run_configure(
+                third, "answer", "--user-input", str(changed["displayNumber"]), env=changed_env,
+            )
+            self.assertEqual(state["status"], "agent-action-required")
+            self.assertEqual(state["action"]["type"], "probe-executor-input-capabilities")
+            self.run_configure(
+                third, "resolve", "--resolution-status", "confirmed",
+                "--input-mode", "structured-json", "--input-transport", "stdin",
+                "--role-channel", "system", "--schema-enforced", "true",
+                "--output-mode", "json", "--usage", "agent --json-input {task}",
+                env=changed_env,
+            )
+            records = list((Path(env["ENGIFOUNDRY_USER_DATA_DIR"]) / "selections" / "v1").glob("selection-*"))
+            self.assertEqual(len(records), 1)
+            self.assertEqual((records[0] / "command-version").read_text(), "codex 2.0.0")
 
     def test_version_change_invalidates_confirmed_capability_cache(self):
         with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as bin_tmp:

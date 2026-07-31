@@ -76,6 +76,7 @@ $StateRoot = Join-Path $DataRoot "cache/configurator"
 $StateFile = Join-Path $StateRoot "state.json"
 $Verifier = Join-Path $PSScriptRoot "verify.ps1"
 $ProbeCache = Join-Path $PSScriptRoot "probe-cache.ps1"
+$SelectionCatalog = Join-Path $PSScriptRoot "selection-catalog.ps1"
 
 function Save-State {
   param($State)
@@ -184,6 +185,22 @@ function Test-CliVersion {
   catch { return $null }
 }
 
+function Invoke-SelectionCatalogList {
+  param([string]$OutputRoot)
+  $powerShell = (Get-Process -Id $PID).Path
+  & $powerShell -NoProfile -ExecutionPolicy Bypass -File $SelectionCatalog -Action list -OutputRoot $OutputRoot | Out-Null
+  return $LASTEXITCODE -eq 0
+}
+
+function Selection-Exists {
+  param($Options, [string]$ExecutorId, [string]$Model, [string]$Usage)
+  foreach ($option in $Options) {
+    $existingId = if ($option.id -eq "inherited-custom") { $option.resolvedId } else { $option.id }
+    if ($existingId -eq $ExecutorId -and $option.model -eq $Model -and $option.usage -eq $Usage) { return $true }
+  }
+  return $false
+}
+
 function Get-Options {
   param([string]$Role)
   $ids = [Collections.Generic.List[string]]::new()
@@ -214,6 +231,27 @@ function Get-Options {
         behavior = "select-known-executor"; source = "custom"; model = $State.executor.model
         usage = $State.executor.textUsage; originalDescription = $State.executor.originalDescription
         resolvedId = $State.executor.executorId
+      })
+    }
+  }
+  $catalogOptions = Join-Path $StateRoot "catalog-options"
+  if (Invoke-SelectionCatalogList $catalogOptions) {
+    foreach ($candidate in Get-ChildItem -LiteralPath $catalogOptions -Directory -Filter "candidate-*") {
+      $candidateId = [IO.File]::ReadAllText((Join-Path $candidate.FullName "executor-id"), [Text.Encoding]::UTF8)
+      $candidateLabel = [IO.File]::ReadAllText((Join-Path $candidate.FullName "label"), [Text.Encoding]::UTF8)
+      $candidateCommand = [IO.File]::ReadAllText((Join-Path $candidate.FullName "command"), [Text.Encoding]::UTF8)
+      $candidateModel = [IO.File]::ReadAllText((Join-Path $candidate.FullName "model"), [Text.Encoding]::UTF8)
+      $candidateUsage = [IO.File]::ReadAllText((Join-Path $candidate.FullName "usage"), [Text.Encoding]::UTF8)
+      $candidateOriginal = [IO.File]::ReadAllText((Join-Path $candidate.FullName "original-description"), [Text.Encoding]::UTF8)
+      if (Selection-Exists $options $candidateId $candidateModel $candidateUsage) { continue }
+      $identity = Test-CliVersion $candidateCommand
+      if ($null -eq $identity) { continue }
+      if ($candidateOriginal) { $candidateLabel = $candidateOriginal }
+      $options.Add([ordered]@{
+        id = $candidateId; label = $candidateLabel; command = $candidateCommand
+        version = $identity.version; commandPath = $identity.path
+        behavior = "select-known-executor"; source = "cached"; model = $candidateModel
+        usage = $candidateUsage; originalDescription = $candidateOriginal
       })
     }
   }
@@ -356,6 +394,26 @@ function Store-ConfirmedCapabilities {
   Write-ProbeStateField "$Role-schema-enforced" $(if ($selection.capabilities.schemaEnforced) { "true" } else { "false" })
   Write-ProbeStateField "$Role-output-mode" $selection.capabilities.outputMode
   [void](Invoke-ProbeCache "store" $Role)
+}
+
+function Store-Selection {
+  param([string]$Role)
+  $selection = $State[$Role]
+  if ($selection.source -notin @("custom", "cached")) { return }
+  $powerShell = (Get-Process -Id $PID).Path
+  $arguments = @(
+    "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $SelectionCatalog,
+    "-Action", "store",
+    "-ExecutorId", $selection.executorId,
+    "-Label", $selection.label,
+    "-Command", $selection.command,
+    "-CommandPath", $selection.commandPath,
+    "-CommandVersion", $selection.commandVersion,
+    "-Model", $selection.model,
+    "-Usage", $selection.probeUsage,
+    "-OriginalDescription", $selection.originalDescription
+  )
+  & $powerShell @arguments | Out-Null
 }
 
 function Emit-Workflow {
@@ -566,6 +624,7 @@ if ($Action -eq "resolve") {
       schemaEnforced = ($SchemaEnforced -eq "true"); outputMode = $OutputMode
     }
     if ($ResolutionStatus -eq "confirmed") { Store-ConfirmedCapabilities $probeRole }
+    Store-Selection $probeRole
     $State.phase = if ($probeRole -eq "executor") { "reviewer-choice" } else { "automation" }
     $State.revision++; Save-State $State; Emit-Current
   }
