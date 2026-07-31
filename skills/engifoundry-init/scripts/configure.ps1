@@ -192,6 +192,42 @@ function Invoke-SelectionCatalogList {
   return $LASTEXITCODE -eq 0
 }
 
+function Import-BaselineSelections {
+  $marker = Join-Path $StateRoot "baseline-selections-imported"
+  if ($State.mode -ne "modify" -or (Test-Path -LiteralPath $marker)) { return }
+  [IO.File]::WriteAllText($marker, "", [Text.UTF8Encoding]::new($false))
+  $baselinePath = Join-Path $StateRoot "baseline-executors.json"
+  if (-not (Test-Path -LiteralPath $baselinePath -PathType Leaf)) { return }
+  try {
+    $baseline = Get-Content -LiteralPath $baselinePath -Raw -Encoding UTF8 | ConvertFrom-Json
+    foreach ($role in @("executor", "reviewer")) {
+      $selection = $baseline.$role
+      if ($null -eq $selection) { continue }
+      $id = [string]$selection.executorId
+      $selectionLabel = [string]$selection.label
+      $selectionCommand = [string]$selection.command
+      $selectionModel = [string]$selection.model
+      $selectionUsage = [string]$selection.usage
+      $selectionOriginal = [string]$selection.originalDescription
+      if ([string]::IsNullOrWhiteSpace($id) -or [string]::IsNullOrWhiteSpace($selectionLabel) -or
+          [string]::IsNullOrWhiteSpace($selectionCommand) -or $selectionUsage -notlike '*{prompt}*') { continue }
+      $known = Get-KnownSpec $id
+      if ($null -ne $known -and -not $selectionModel -and -not $selectionOriginal -and
+          $selectionCommand -eq $known.command -and $selectionUsage -eq $known.usage) { continue }
+      $identity = Test-CliVersion $selectionCommand
+      if ($null -eq $identity) { continue }
+      $powerShell = (Get-Process -Id $PID).Path
+      & $powerShell -NoProfile -ExecutionPolicy Bypass -File $SelectionCatalog -Action store `
+        -ExecutorId $id -Label $selectionLabel -Command $selectionCommand `
+        -CommandPath $identity.path -CommandVersion $identity.version -Model $selectionModel `
+        -Usage $selectionUsage -OriginalDescription $selectionOriginal | Out-Null
+    }
+  }
+  catch {
+    # Legacy or user-edited project metadata is an optional migration source.
+  }
+}
+
 function Selection-Exists {
   param($Options, [string]$ExecutorId, [string]$Model, [string]$Usage)
   foreach ($option in $Options) {
@@ -203,6 +239,7 @@ function Selection-Exists {
 
 function Get-Options {
   param([string]$Role)
+  Import-BaselineSelections
   $ids = [Collections.Generic.List[string]]::new()
   $current = Get-KnownSpec $CurrentCli
   if ($null -ne $current) { $ids.Add($current.id) }

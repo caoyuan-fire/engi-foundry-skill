@@ -216,6 +216,57 @@ resolve_command_path() {
   fi
 }
 
+baseline_role_field() {
+  role="$1"; key="$2"
+  awk -v role="$role" -v key="$key" '
+    $0 ~ "^[[:space:]]*\"" role "\"[[:space:]]*:[[:space:]]*\\{" { in_role = 1; next }
+    in_role && $0 ~ "^  }[,]?[[:space:]]*$" { exit }
+    in_role {
+      line = $0
+      prefix = "^[[:space:]]*\"" key "\"[[:space:]]*:[[:space:]]*\""
+      if (line ~ prefix) {
+        sub(prefix, "", line)
+        sub("\"[,]?[[:space:]]*$", "", line)
+        print line
+        exit
+      }
+    }
+  ' "$state_root/baseline-executors.json"
+}
+
+seed_baseline_selections() {
+  marker="$state_root/baseline-selections-imported"
+  [ "$mode" = modify ] && [ ! -e "$marker" ] || return 0
+  : > "$marker"
+  [ -f "$state_root/baseline-executors.json" ] || return 0
+  for baseline_role in executor reviewer; do
+    baseline_id="$(baseline_role_field "$baseline_role" executorId)"
+    baseline_label="$(baseline_role_field "$baseline_role" label)"
+    baseline_command="$(baseline_role_field "$baseline_role" command)"
+    baseline_model="$(baseline_role_field "$baseline_role" model)"
+    baseline_usage="$(baseline_role_field "$baseline_role" usage)"
+    baseline_original="$(baseline_role_field "$baseline_role" originalDescription)"
+    [ -n "$baseline_id" ] && [ -n "$baseline_label" ] && [ -n "$baseline_command" ] || continue
+    printf '%s' "$baseline_usage" | grep -Fq '{prompt}' || continue
+    # The portable reader deliberately refuses JSON escapes instead of guessing
+    # how a legacy user-edited value should be reconstructed.
+    case "$baseline_id$baseline_label$baseline_command$baseline_model$baseline_usage$baseline_original" in *\\*) continue ;; esac
+    baseline_known_id="$(known_id "$baseline_id")"
+    if [ -n "$baseline_known_id" ] && [ -z "$baseline_model" ] && [ -z "$baseline_original" ] && \
+       [ "$baseline_command" = "$(known_command "$baseline_known_id")" ] && \
+       [ "$baseline_usage" = "$(known_usage "$baseline_known_id")" ]; then
+      continue
+    fi
+    if baseline_path="$(resolve_command_path "$baseline_command")" && baseline_version="$(run_version "$baseline_command")"; then
+      sh "$selection_catalog" store \
+        --executor-id "$baseline_id" --label "$baseline_label" --command "$baseline_command" \
+        --command-path "$baseline_path" --command-version "$baseline_version" \
+        --model "$baseline_model" --usage "$baseline_usage" \
+        --original-description "$baseline_original" >/dev/null 2>&1 || true
+    fi
+  done
+}
+
 clear_options() {
   if [ -e "$options_root" ]; then find "$options_root" -depth -mindepth 1 -delete; fi
   mkdir -p "$options_root"
@@ -278,6 +329,7 @@ append_cached_options() {
 
 discover_options() {
   role="$1"
+  seed_baseline_selections
   clear_options
   current_id="$(known_id "$current_cli")"
   ordered_ids=""

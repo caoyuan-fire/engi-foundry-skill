@@ -61,7 +61,14 @@ Persist or refresh a catalog selection only after custom CLI availability and
 that role's capability stage have concluded. Catalog failure never fails Init
 or removes the current interaction's inherited custom Reviewer option. Old
 capability records without catalog metadata remain usable for exact capability
-cache hits but are not reconstructed or guessed into catalog choices.
+cache hits but are not reconstructed or guessed into catalog choices. During a
+configuration modification, Configurator may seed a missing catalog record from
+the project-owned baseline only when that role contains complete catalog
+metadata and its preserved usage is still a `{prompt}` text envelope. Run the
+mandatory current `<command> --version` probe before seeding. Never derive
+labels or commands from legacy capability records, and never invent a text
+fallback for a baseline whose persisted usage has already become structured
+`{task}` input.
 
 ## User-scoped Capability Cache
 

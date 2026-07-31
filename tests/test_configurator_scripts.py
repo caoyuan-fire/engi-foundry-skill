@@ -602,6 +602,76 @@ class ConfiguratorScriptsTests(unittest.TestCase):
             self.assertEqual(value["executor"]["executorId"], "kimi-cli")
             self.assertEqual((project / ".engifoundry" / "initialization.json").read_text(), initialization_before)
 
+    def test_modify_seeds_legacy_text_selection_before_first_question(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as bin_tmp:
+            project = Path(tmp)
+            self.init_project(project)
+            env = self.fake_cli_env(Path(bin_tmp), "codex", "kimi")
+            version_count = Path(bin_tmp) / "version-count"
+            env["VERSION_COUNT_FILE"] = str(version_count)
+            executors = json.loads((project / ".engifoundry" / "executors.json").read_text())
+            executors["configured"] = True
+            executors["executor"] = {
+                "executorId": "codex-cli@gpt-legacy-medium",
+                "kind": "cli",
+                "label": "Codex (gpt-legacy, medium)",
+                "command": "codex",
+                "modelMode": "pinned",
+                "model": "gpt-legacy",
+                "originalDescription": "codex legacy medium",
+                "usage": "codex exec --model gpt-legacy -C {workspace} {prompt}",
+                "capabilities": {
+                    "inputMode": "text-envelope", "inputTransport": "argument",
+                    "roleChannel": "prompt", "schemaEnforced": False, "outputMode": "json",
+                },
+            }
+            executors["reviewer"] = None
+            (project / ".engifoundry" / "executors.json").write_text(
+                json.dumps(executors, ensure_ascii=False, indent=2) + "\n"
+            )
+
+            state = self.run_configure(project, "status", "--init-modify", env=env)
+            cached = next(
+                option for option in state["question"]["options"]
+                if option["label"] == "codex legacy medium"
+            )
+            self.assertEqual(cached["command"], "codex")
+            self.assertEqual(cached["version"], "codex 1.2.3")
+            self.assertGreater(int(version_count.read_text()), 0)
+            records = list(
+                (Path(env["ENGIFOUNDRY_USER_DATA_DIR"]) / "selections" / "v1").glob("selection-*")
+            )
+            self.assertEqual(len(records), 1)
+            self.assertEqual((records[0] / "executor-id").read_text(), "codex-cli@gpt-legacy-medium")
+
+    def test_modify_does_not_guess_selection_from_legacy_structured_usage(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as bin_tmp:
+            project = Path(tmp)
+            self.init_project(project)
+            env = self.fake_cli_env(Path(bin_tmp), "codex")
+            executors = json.loads((project / ".engifoundry" / "executors.json").read_text())
+            executors["configured"] = True
+            executors["executor"] = {
+                "executorId": "codex-cli@gpt-structured",
+                "kind": "cli", "label": "Structured Codex", "command": "codex",
+                "modelMode": "pinned", "model": "gpt-structured",
+                "originalDescription": "structured legacy",
+                "usage": "codex exec --json-input {task}",
+                "capabilities": {
+                    "inputMode": "structured-json", "inputTransport": "stdin",
+                    "roleChannel": "system", "schemaEnforced": True, "outputMode": "json",
+                },
+            }
+            executors["reviewer"] = None
+            (project / ".engifoundry" / "executors.json").write_text(
+                json.dumps(executors, ensure_ascii=False, indent=2) + "\n"
+            )
+
+            state = self.run_configure(project, "status", "--init-modify", env=env)
+            self.assertNotIn("structured legacy", [option["label"] for option in state["question"]["options"]])
+            catalog = Path(env["ENGIFOUNDRY_USER_DATA_DIR"]) / "selections" / "v1"
+            self.assertFalse(catalog.exists())
+
     def test_custom_text_has_structural_validation(self):
         with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as bin_tmp:
             project = Path(tmp)
