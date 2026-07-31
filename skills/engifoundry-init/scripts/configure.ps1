@@ -75,6 +75,7 @@ if (-not (Test-Path -LiteralPath $DataRoot -PathType Container)) {
 $StateRoot = Join-Path $DataRoot "cache/configurator"
 $StateFile = Join-Path $StateRoot "state.json"
 $Verifier = Join-Path $PSScriptRoot "verify.ps1"
+$ProbeCache = Join-Path $PSScriptRoot "probe-cache.ps1"
 
 function Save-State {
   param($State)
@@ -178,7 +179,7 @@ function Test-CliVersion {
     $line = ($process.StandardOutput.ReadToEnd() -split "`r?`n")[0]
     if ([string]::IsNullOrWhiteSpace($line)) { $line = "available" }
     if ($line.Length -gt 120) { $line = $line.Substring(0, 120) }
-    return $line
+    return [ordered]@{ path = [IO.Path]::GetFullPath($resolved.Source); version = $line }
   }
   catch { return $null }
 }
@@ -194,22 +195,27 @@ function Get-Options {
   $options = [Collections.Generic.List[object]]::new()
   foreach ($id in $ids) {
     $spec = Get-KnownSpec $id
-    $version = Test-CliVersion $spec.command
-    if ($null -ne $version) {
+    $identity = Test-CliVersion $spec.command
+    if ($null -ne $identity) {
       $options.Add([ordered]@{
-        id = $spec.id; label = $spec.label; command = $spec.command; version = $version
+        id = $spec.id; label = $spec.label; command = $spec.command; version = $identity.version
+        commandPath = $identity.path
         behavior = "select-known-executor"; source = "known"; model = ""; usage = $spec.usage
         originalDescription = ""
       })
     }
   }
   if ($Role -eq "reviewer" -and $null -ne $State.executor -and $State.executor.source -eq "custom") {
-    $options.Add([ordered]@{
-      id = "inherited-custom"; label = $State.executor.originalDescription
-      command = $State.executor.command; version = "verified"; behavior = "select-known-executor"
-      source = "custom"; model = $State.executor.model; usage = $State.executor.textUsage
-      originalDescription = $State.executor.originalDescription; resolvedId = $State.executor.executorId
-    })
+    $identity = Test-CliVersion $State.executor.command
+    if ($null -ne $identity) {
+      $options.Add([ordered]@{
+        id = "inherited-custom"; label = $State.executor.originalDescription
+        command = $State.executor.command; version = $identity.version; commandPath = $identity.path
+        behavior = "select-known-executor"; source = "custom"; model = $State.executor.model
+        usage = $State.executor.textUsage; originalDescription = $State.executor.originalDescription
+        resolvedId = $State.executor.executorId
+      })
+    }
   }
   $options.Add([ordered]@{
     id = "custom"; label = $(if ($Locale -like "zh*") { "自定义" } else { "Custom" })
@@ -225,6 +231,15 @@ function Get-Options {
 function Emit-Choice {
   param([string]$Role, [string]$Warning = "")
   $options = Get-Options $Role
+  $publicOptions = foreach ($option in $options) {
+    $public = [ordered]@{
+      id = $option.id; displayNumber = $option.displayNumber
+      label = $option.label; behavior = $option.behavior
+    }
+    if ($option.command) { $public.command = $option.command }
+    if ($option.version) { $public.version = $option.version }
+    $public
+  }
   $prompt = if ($Locale -like "zh*") {
     if ($Role -eq "executor") { "请选择仅用于重任务协作执行的 Agent CLI：" } else { "请选择用于重任务独立审查，以及轻任务按需审查的 Agent CLI：" }
   } else {
@@ -236,7 +251,7 @@ function Emit-Choice {
   } else { "" }
   $value = [ordered]@{
     schemaVersion = 1; status = "question"; mode = $State.mode; revision = $State.revision
-    question = [ordered]@{ id = "$Role.choice"; kind = "single-choice"; prompt = $prompt; context = $context; options = $options }
+    question = [ordered]@{ id = "$Role.choice"; kind = "single-choice"; prompt = $prompt; context = $context; options = @($publicOptions) }
   }
   if ($Warning) { $value.notice = [ordered]@{ level = "warning"; message = $Warning } }
   Emit-Json $value
@@ -284,6 +299,65 @@ function Emit-CapabilityAction {
   })
 }
 
+function Invoke-ProbeCache {
+  param([string]$CacheAction, [string]$Role)
+  $selection = $State[$Role]
+  $powerShell = (Get-Process -Id $PID).Path
+  $arguments = @(
+    "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $ProbeCache,
+    "-Action", $CacheAction, "-Role", $Role,
+    "-ExecutorId", $selection.executorId,
+    "-CommandPath", $selection.commandPath,
+    "-CommandVersion", $selection.commandVersion,
+    "-Model", $selection.model,
+    "-ProbeUsage", $selection.probeUsage,
+    "-StateRoot", $StateRoot
+  )
+  $result = & $powerShell @arguments
+  if ($LASTEXITCODE -ne 0) { return "miss" }
+  return [string]($result | Select-Object -Last 1)
+}
+
+function Read-ProbeStateField {
+  param([string]$Name)
+  return [IO.File]::ReadAllText((Join-Path $StateRoot $Name), [Text.Encoding]::UTF8)
+}
+
+function Write-ProbeStateField {
+  param([string]$Name, [string]$Value)
+  [IO.File]::WriteAllText((Join-Path $StateRoot $Name), $Value, [Text.UTF8Encoding]::new($false))
+}
+
+function Try-CachedCapabilities {
+  param([string]$Role)
+  if ((Invoke-ProbeCache "lookup" $Role) -ne "hit") { return $false }
+  $selection = $State[$Role]
+  $selection.usage = Read-ProbeStateField "$Role-usage"
+  $selection["capabilities"] = [ordered]@{
+    inputMode = Read-ProbeStateField "$Role-input-mode"
+    inputTransport = Read-ProbeStateField "$Role-input-transport"
+    roleChannel = Read-ProbeStateField "$Role-role-channel"
+    schemaEnforced = (Read-ProbeStateField "$Role-schema-enforced") -eq "true"
+    outputMode = Read-ProbeStateField "$Role-output-mode"
+  }
+  $State.phase = if ($Role -eq "executor") { "reviewer-choice" } else { "automation" }
+  $State.revision++
+  Save-State $State
+  return $true
+}
+
+function Store-ConfirmedCapabilities {
+  param([string]$Role)
+  $selection = $State[$Role]
+  Write-ProbeStateField "$Role-usage" $selection.usage
+  Write-ProbeStateField "$Role-input-mode" $selection.capabilities.inputMode
+  Write-ProbeStateField "$Role-input-transport" $selection.capabilities.inputTransport
+  Write-ProbeStateField "$Role-role-channel" $selection.capabilities.roleChannel
+  Write-ProbeStateField "$Role-schema-enforced" $(if ($selection.capabilities.schemaEnforced) { "true" } else { "false" })
+  Write-ProbeStateField "$Role-output-mode" $selection.capabilities.outputMode
+  [void](Invoke-ProbeCache "store" $Role)
+}
+
 function Emit-Workflow {
   param([string]$Phase)
   if ($Phase -eq "automation") {
@@ -309,11 +383,11 @@ function Emit-Current {
     "executor-choice" { Emit-Choice "executor" }
     "executor-custom" { Emit-Custom "executor" }
     "executor-resolve" { Emit-AgentAction "executor" }
-    "executor-probe" { Emit-CapabilityAction "executor" }
+    "executor-probe" { if (Try-CachedCapabilities "executor") { Emit-Current } else { Emit-CapabilityAction "executor" } }
     "reviewer-choice" { Emit-Choice "reviewer" }
     "reviewer-custom" { Emit-Custom "reviewer" }
     "reviewer-resolve" { Emit-AgentAction "reviewer" }
-    "reviewer-probe" { Emit-CapabilityAction "reviewer" }
+    "reviewer-probe" { if (Try-CachedCapabilities "reviewer") { Emit-Current } else { Emit-CapabilityAction "reviewer" } }
     "automation" { Emit-Workflow "automation" }
     "action-preference" { Emit-Workflow "action-preference" }
     "complete" { Emit-Json ([ordered]@{ schemaVersion = 1; status = "complete"; mode = $State.mode; completion = $State.completion }) }
@@ -354,6 +428,9 @@ function Commit-Configuration {
     $entry = $executorValue[$role]
     [void]$entry.Remove("source")
     [void]$entry.Remove("textUsage")
+    [void]$entry.Remove("probeUsage")
+    [void]$entry.Remove("commandPath")
+    [void]$entry.Remove("commandVersion")
     if ([string]::IsNullOrEmpty($entry.model)) { [void]$entry.Remove("model") }
     if ([string]::IsNullOrEmpty($entry.originalDescription)) { [void]$entry.Remove("originalDescription") }
   }
@@ -435,7 +512,8 @@ if ($Action -eq "answer") {
           executorId = $resolvedId; kind = "cli"; label = $option.label; command = $option.command
           modelMode = $(if ($option.model) { "pinned" } else { "cli-default" })
           model = $option.model; originalDescription = $option.originalDescription
-          usage = $option.usage; textUsage = $option.usage; source = $option.source
+          usage = $option.usage; textUsage = $option.usage; probeUsage = $option.usage
+          commandPath = $option.commandPath; commandVersion = $option.version; source = $option.source
         }
         $State[$role] = $selection
         $State.phase = if ($role -eq "executor") { "executor-probe" } else { "reviewer-probe" }
@@ -487,6 +565,7 @@ if ($Action -eq "resolve") {
       inputMode = $InputMode; inputTransport = $InputTransport; roleChannel = $RoleChannel
       schemaEnforced = ($SchemaEnforced -eq "true"); outputMode = $OutputMode
     }
+    if ($ResolutionStatus -eq "confirmed") { Store-ConfirmedCapabilities $probeRole }
     $State.phase = if ($probeRole -eq "executor") { "reviewer-choice" } else { "automation" }
     $State.revision++; Save-State $State; Emit-Current
   }
@@ -504,11 +583,18 @@ if ($Action -eq "resolve") {
     Emit-Invalid "invalid-resolution"
   }
   if ($Model -and $Model -notmatch '^[A-Za-z0-9._:/+@-]+$') { Emit-Invalid "invalid-model-id" }
+  $identity = Test-CliVersion $Command
+  if ($null -eq $identity) {
+    $State.phase = "$role-choice"; $State.revision++; Save-State $State
+    $warning = if ($Locale -like "zh*") { "刚刚输入的自定义 CLI 或模型无法确认可用，请重新选择。" } else { "The custom CLI or model could not be confirmed as available. Choose again." }
+    Emit-Choice $role $warning
+  }
   $State[$role] = [ordered]@{
     executorId = $ExecutorId; kind = "cli"; label = $Label; command = $Command
     modelMode = $(if ($Model) { "pinned" } else { "cli-default" }); model = $Model
     originalDescription = $State.customDescription; usage = $Usage; source = "custom"
-    textUsage = $Usage
+    textUsage = $Usage; probeUsage = $Usage
+    commandPath = $identity.path; commandVersion = $identity.version
   }
   $State.phase = if ($role -eq "executor") { "executor-probe" } else { "reviewer-probe" }
   $State.revision++; Save-State $State; Emit-Current

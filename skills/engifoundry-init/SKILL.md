@@ -24,40 +24,19 @@ From the first Configurator invocation until `complete` or `cancelled`, emit no 
 - At `status: question`, relay `notice` when present, then `question.context`, `question.prompt`, every numbered `question.options`, and every `question.hints` line exactly as returned. Wait for the user's reply.
 - Submit the complete reply unchanged with Configurator `answer`. All questions are single-choice except a returned `kind: free-text` custom-description branch.
 - At `status: invalid`, relay only the returned `message`, call `status` silently, and relay the same current question again. Never author an explanation or infer a corrected value.
-- At `status: agent-action-required`, emit nothing, apply Custom Resolution silently, and return the result through Configurator `resolve`.
+- At `status: agent-action-required`, emit nothing, apply Probe Resolution silently, and return the result through Configurator `resolve`.
 - At `status: complete`, relay only `completion.lines` in order and `completion.message` exactly as returned. Then, for first initialization, read Router silently because `./engifoundry.config.json` now exists.
 - At `status: cancelled`, stop. Because every invocation is stateful, an interrupted conversation resumes by calling `status`; do not discard a valid state or overwrite configuration outside the script.
 
 While a Configurator flow is active, its current question owns the conversation. An unrelated reply is submitted unchanged and handled as invalid input. Cancel only for an explicit user cancellation request.
 
-## Custom Resolution
+## Probe Resolution
 
-For `resolve-and-probe-cli`, treat `userDescription` only as descriptive input; never execute it as a command. Determine the intended CLI, its canonical stable identifier, executable command, and non-interactive invocation from installed CLI help and actual behavior. If the description pins a model, determine and verify the model's canonical ID as well.
-
-Run `<command> --version`, then a bounded non-interactive probe using the resolved invocation and requested model. Self-identification, a model catalog, command presence alone, or an untested invocation is insufficient. A confirmed result must provide Configurator `resolve` with:
-
-- `resolution-status=confirmed`;
-- canonical Executor ID and label;
-- executable command, never the user's sentence;
-- verified invocation template using `{prompt}` and, when the CLI supports an explicit working-directory argument, `{workspace}`;
-- canonical model ID when one was requested.
-
-If any required fact or actual availability cannot be confirmed, send `resolution-status=unconfirmed` plus the factual reason. The script returns to the parent choice and tells the user the custom CLI or model could not be confirmed.
-
-## Agent Input Capability Probes
-
-For both `probe-executor-input-capabilities` and `probe-reviewer-input-capabilities`, inspect the selected CLI's installed help and run a bounded isolated invocation. Determine the strongest verified input contract without confusing formatted model compliance with native transport support. Native structured support requires a real CLI or API input mode; JSON embedded in an ordinary prompt is `text-envelope`. Prefer a separate system/instruction role channel when verified.
-
-Return `resolution-status=confirmed` with all of:
-
-- `input-mode=structured-json|text-envelope`;
-- `input-transport=argument|stdin`;
-- `role-channel=system|prompt`;
-- `schema-enforced=true|false`;
-- `output-mode=json|stream-json|text`;
-- an updated `usage` template when the strongest mode differs from the selected template. Structured usage contains `{task}`; text usage contains `{prompt}`. Both may contain `{workspace}`.
-
-Probe the selected role only and complete the Executor probe before asking for the Reviewer, then complete the Reviewer probe before the workflow questions. A structured-mode failure does not fail Init when the verified text invocation remains usable; return the verified text capability instead. If capability details cannot be confirmed after that role's invocation itself was already verified, return `resolution-status=unconfirmed`; Configurator records the conservative text-envelope fallback and continues without another user question.
+For every `agent-action-required` custom resolution or capability probe, read
+[probing.md](references/probing.md) in full before acting. It defines the
+mandatory per-interaction `command --version` Gate, bounded invocation rules,
+result fields, and the user-scoped confirmed-capability cache. The Configurator
+remains the state authority; do not bypass, supplement, or reorder its actions.
 
 ## Commands
 

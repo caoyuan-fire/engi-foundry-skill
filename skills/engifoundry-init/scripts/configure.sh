@@ -61,6 +61,7 @@ state_root="$data_root/cache/configurator"
 options_root="$state_root/options"
 script_dir="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)"
 verifier="$script_dir/verify.sh"
+probe_cache="$script_dir/probe-cache.sh"
 
 json_escape() {
   printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/	/\\t/g' -e 's//\\r/g'
@@ -199,6 +200,21 @@ run_version() {
   printf '%s' "$version_line"
 }
 
+resolve_command_path() {
+  command_name="$1"
+  resolved="$(command -v "$command_name" 2>/dev/null || true)"
+  case "$resolved" in /*) ;; *) return 1 ;; esac
+  [ -f "$resolved" ] && [ -x "$resolved" ] || return 1
+  if command -v realpath >/dev/null 2>&1; then
+    realpath "$resolved"
+  elif command -v readlink >/dev/null 2>&1 && readlink -f "$resolved" >/dev/null 2>&1; then
+    readlink -f "$resolved"
+  else
+    resolved_directory="$(CDPATH= cd -- "$(dirname -- "$resolved")" && pwd -P)"
+    printf '%s/%s' "$resolved_directory" "$(basename -- "$resolved")"
+  fi
+}
+
 clear_options() {
   if [ -e "$options_root" ]; then find "$options_root" -depth -mindepth 1 -delete; fi
   mkdir -p "$options_root"
@@ -207,12 +223,13 @@ clear_options() {
 
 add_option() {
   option_id="$1"; option_label="$2"; option_command="$3"; option_version="$4"
-  option_source="$5"; option_original="$6"; option_model="$7"; option_usage="$8"
+  option_source="$5"; option_original="$6"; option_model="$7"; option_usage="$8"; option_command_path="$9"
   count="$(read_value option-count)"; count="${count:-0}"; count=$((count + 1))
   write_value option-count "$count"
   for pair in \
     "id:$option_id" "label:$option_label" "command:$option_command" "version:$option_version" \
-    "source:$option_source" "original:$option_original" "model:$option_model" "usage:$option_usage"
+    "source:$option_source" "original:$option_original" "model:$option_model" "usage:$option_usage" \
+    "command-path:$option_command_path"
   do
     field="${pair%%:*}"; value="${pair#*:}"
     temporary="$options_root/$field.$count.tmp.$$"
@@ -233,18 +250,21 @@ discover_options() {
   for id in $ordered_ids; do
     command_name="$(known_command "$id")"
     if command -v "$command_name" >/dev/null 2>&1; then
-      if version="$(run_version "$command_name")"; then
-        add_option "$id" "$(known_label "$id")" "$command_name" "$version" known "" "" "$(known_usage "$id")"
+      if command_path="$(resolve_command_path "$command_name")" && version="$(run_version "$command_name")"; then
+        add_option "$id" "$(known_label "$id")" "$command_name" "$version" known "" "" "$(known_usage "$id")" "$command_path"
       fi
     fi
   done
   if [ "$role" = reviewer ] && [ "$(read_value executor-source)" = custom ]; then
-    inherited_usage="$(read_value executor-text-usage)"; [ -n "$inherited_usage" ] || inherited_usage="$(read_value executor-usage)"
-    add_option inherited-custom "$(read_value executor-original)" "$(read_value executor-command)" verified \
-      custom "$(read_value executor-original)" "$(read_value executor-model)" "$inherited_usage"
+    inherited_command="$(read_value executor-command)"
+    if inherited_command_path="$(resolve_command_path "$inherited_command")" && inherited_version="$(run_version "$inherited_command")"; then
+      inherited_usage="$(read_value executor-text-usage)"; [ -n "$inherited_usage" ] || inherited_usage="$(read_value executor-usage)"
+      add_option inherited-custom "$(read_value executor-original)" "$inherited_command" "$inherited_version" \
+        custom "$(read_value executor-original)" "$(read_value executor-model)" "$inherited_usage" "$inherited_command_path"
+    fi
   fi
   if [ "$locale" = zh-CN ] || [ "$locale" = zh ]; then custom_label="自定义"; else custom_label="Custom"; fi
-  add_option custom "$custom_label" "" "" branch "" "" ""
+  add_option custom "$custom_label" "" "" branch "" "" "" ""
 }
 
 options_json() {
@@ -374,11 +394,11 @@ emit_current() {
     executor-choice) emit_choice executor ;;
     executor-custom) emit_custom executor ;;
     executor-resolve) emit_agent_action executor ;;
-    executor-probe) emit_capability_action executor ;;
+    executor-probe) if try_cached_capabilities executor; then emit_current; else emit_capability_action executor; fi ;;
     reviewer-choice) emit_choice reviewer ;;
     reviewer-custom) emit_custom reviewer ;;
     reviewer-resolve) emit_agent_action reviewer ;;
-    reviewer-probe) emit_capability_action reviewer ;;
+    reviewer-probe) if try_cached_capabilities reviewer; then emit_current; else emit_capability_action reviewer; fi ;;
     automation) emit_workflow automation ;;
     action-preference) emit_workflow action-preference ;;
     complete)
@@ -404,6 +424,37 @@ save_role_from_option() {
   write_value "$role-model" "$(cat "$options_root/model.$number")"
   write_value "$role-usage" "$(cat "$options_root/usage.$number")"
   write_value "$role-text-usage" "$(cat "$options_root/usage.$number")"
+  write_value "$role-probe-usage" "$(cat "$options_root/usage.$number")"
+  write_value "$role-command-path" "$(cat "$options_root/command-path.$number")"
+  write_value "$role-command-version" "$(cat "$options_root/version.$number")"
+}
+
+try_cached_capabilities() {
+  role="$1"
+  cache_result="$(sh "$probe_cache" lookup \
+    --role "$role" \
+    --executor-id "$(read_value "$role-id")" \
+    --command-path "$(read_value "$role-command-path")" \
+    --command-version "$(read_value "$role-command-version")" \
+    --model "$(read_value "$role-model")" \
+    --probe-usage "$(read_value "$role-probe-usage")" \
+    --state-root "$state_root" 2>/dev/null || printf miss)"
+  [ "$cache_result" = hit ] || return 1
+  if [ "$role" = executor ]; then write_value phase reviewer-choice; else write_value phase automation; fi
+  increment_revision
+  return 0
+}
+
+store_confirmed_capabilities() {
+  role="$1"
+  sh "$probe_cache" store \
+    --role "$role" \
+    --executor-id "$(read_value "$role-id")" \
+    --command-path "$(read_value "$role-command-path")" \
+    --command-version "$(read_value "$role-command-version")" \
+    --model "$(read_value "$role-model")" \
+    --probe-usage "$(read_value "$role-probe-usage")" \
+    --state-root "$state_root" >/dev/null 2>&1 || true
 }
 
 validate_choice() {
@@ -591,6 +642,7 @@ if [ "$action" = resolve ]; then
     write_value "$probe_role-input-mode" "$input_mode"; write_value "$probe_role-input-transport" "$input_transport"
     write_value "$probe_role-role-channel" "$role_channel"; write_value "$probe_role-schema-enforced" "$schema_enforced"
     write_value "$probe_role-output-mode" "$output_mode"
+    if [ "$resolution_status" = confirmed ]; then store_confirmed_capabilities "$probe_role"; fi
     if [ "$probe_role" = executor ]; then write_value phase reviewer-choice; else write_value phase automation; fi
     increment_revision; emit_current; exit 0
   fi
@@ -611,10 +663,26 @@ if [ "$action" = resolve ]; then
       if [ -n "$resolved_model" ] && ! printf '%s' "$resolved_model" | grep -Eq '^[A-Za-z0-9._:/+@-]+$'; then
         emit_invalid invalid-model-id; exit 1
       fi
+      set +e
+      confirmed_command_path="$(resolve_command_path "$resolved_command")"
+      command_path_status=$?
+      confirmed_command_version="$(run_version "$resolved_command")"
+      command_version_status=$?
+      set -e
+      if [ "$command_path_status" -ne 0 ] || [ "$command_version_status" -ne 0 ] || [ -z "$confirmed_command_version" ]; then
+        write_value phase "$role-choice"
+        increment_revision
+        if [ "$locale" = zh-CN ] || [ "$locale" = zh ]; then message="刚刚输入的自定义 CLI 或模型无法确认可用，请重新选择。"; else message="The custom CLI or model could not be confirmed as available. Choose again."; fi
+        emit_notice_choice "$role" "$message"
+        exit 0
+      fi
       write_value "$role-id" "$executor_id"; write_value "$role-label" "$resolved_label"
       write_value "$role-command" "$resolved_command"; write_value "$role-model" "$resolved_model"
       write_value "$role-usage" "$resolved_usage"; write_value "$role-source" custom
       write_value "$role-text-usage" "$resolved_usage"
+      write_value "$role-probe-usage" "$resolved_usage"
+      write_value "$role-command-path" "$confirmed_command_path"
+      write_value "$role-command-version" "$confirmed_command_version"
       if [ "$role" = executor ]; then write_value phase executor-probe; else write_value phase reviewer-probe; fi
       increment_revision
       emit_current

@@ -15,11 +15,15 @@ CONFIGURE_PS1 = SCRIPTS / "configure.ps1"
 
 
 class ConfiguratorScriptsTests(unittest.TestCase):
-    def test_init_skill_exposes_only_script_relay_and_custom_resolution(self):
+    def test_init_skill_routes_probe_resolution_to_reference(self):
         content = (INIT / "SKILL.md").read_text()
+        probe_contract = (INIT / "references" / "probing.md").read_text()
         self.assertIn("Configurator JSON is the question and state authority", content)
         self.assertIn("Submit the complete reply unchanged", content)
-        self.assertIn("resolve-and-probe-cli", content)
+        self.assertIn("[probing.md](references/probing.md)", content)
+        self.assertIn("resolve-and-probe-cli", probe_contract)
+        self.assertIn("<command> --version", probe_contract)
+        self.assertIn("User-scoped Capability Cache", probe_contract)
         self.assertIn("A modification request always restarts the same complete four-question flow", content)
         self.assertIn("emit no model-authored conversational text", content)
         for narration in ("I should…", "I will…", "I’m…", "正在……", "接下来……", "已完成……"):
@@ -39,6 +43,15 @@ class ConfiguratorScriptsTests(unittest.TestCase):
             self.assertIn("probe-reviewer-input-capabilities", script_content)
             for capability in ("inputMode", "inputTransport", "roleChannel", "schemaEnforced", "outputMode"):
                 self.assertIn(capability, script_content)
+        posix_cache = (SCRIPTS / "probe-cache.sh").read_text()
+        windows_cache = (SCRIPTS / "probe-cache.ps1").read_text()
+        self.assertIn("Library/Application Support/EngiFoundry", posix_cache)
+        self.assertIn("XDG_DATA_HOME", posix_cache)
+        self.assertIn("LocalApplicationData", windows_cache)
+        for cache_script in (posix_cache, windows_cache):
+            self.assertIn("contract-version", cache_script)
+            self.assertIn("command-version", cache_script)
+            self.assertIn("probe-usage", cache_script)
 
     def init_project(self, project):
         result = subprocess.run(
@@ -54,12 +67,19 @@ class ConfiguratorScriptsTests(unittest.TestCase):
             path = bin_dir / command
             path.write_text(
                 "#!/bin/sh\n"
-                "if [ \"${1:-}\" = --version ]; then printf '%s 1.2.3\\n' \"$(basename \"$0\")\"; exit 0; fi\n"
+                "if [ \"${1:-}\" = --version ]; then\n"
+                "  if [ -n \"${VERSION_COUNT_FILE:-}\" ]; then\n"
+                "    value=0; [ ! -f \"$VERSION_COUNT_FILE\" ] || value=$(cat \"$VERSION_COUNT_FILE\")\n"
+                "    printf '%s' $((value + 1)) > \"$VERSION_COUNT_FILE\"\n"
+                "  fi\n"
+                "  printf '%s %s\\n' \"$(basename \"$0\")\" \"${FAKE_CLI_VERSION:-1.2.3}\"; exit 0\n"
+                "fi\n"
                 "printf '{\"message\":\"hello\"}\\n'\n"
             )
             path.chmod(0o755)
         env = os.environ.copy()
         env["PATH"] = f"{bin_dir}:/usr/bin:/bin"
+        env["ENGIFOUNDRY_USER_DATA_DIR"] = str(bin_dir / "user-data")
         return env
 
     def run_configure(self, project, action="status", *args, env=None, expected=0):
@@ -86,6 +106,8 @@ class ConfiguratorScriptsTests(unittest.TestCase):
 
     def resolve_executor_capabilities(self, project, env, structured=False):
         state = self.run_configure(project, env=env)
+        if state["status"] != "agent-action-required":
+            return state
         self.assertEqual(state["status"], "agent-action-required")
         self.assertEqual(state["action"]["type"], "probe-executor-input-capabilities")
         args = [
@@ -102,6 +124,8 @@ class ConfiguratorScriptsTests(unittest.TestCase):
 
     def resolve_reviewer_capabilities(self, project, env, structured=False):
         state = self.run_configure(project, env=env)
+        if state["status"] != "agent-action-required":
+            return state
         self.assertEqual(state["status"], "agent-action-required")
         self.assertEqual(state["action"]["type"], "probe-reviewer-input-capabilities")
         self.assertEqual(state["action"]["subject"], "reviewer")
@@ -116,6 +140,151 @@ class ConfiguratorScriptsTests(unittest.TestCase):
         if structured:
             args += ["--usage", "agent --system reviewer --json-input {task}"]
         return self.run_configure(project, "resolve", *args, env=env)
+
+    def test_confirmed_capabilities_are_reused_but_version_is_always_probed(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as bin_tmp:
+            root = Path(tmp)
+            first = root / "first"
+            second = root / "second"
+            first.mkdir()
+            second.mkdir()
+            bin_dir = Path(bin_tmp)
+            env = self.fake_cli_env(bin_dir, "codex")
+            version_count = bin_dir / "version-count"
+            env["VERSION_COUNT_FILE"] = str(version_count)
+
+            self.init_project(first)
+            self.run_configure(first, env=env)
+            state = self.run_configure(first, "answer", "--user-input", "1", env=env)
+            self.assertEqual(state["action"]["type"], "probe-executor-input-capabilities")
+            self.resolve_executor_capabilities(first, env, structured=True)
+            state = self.run_configure(first, "answer", "--user-input", "1", env=env)
+            self.assertEqual(state["action"]["type"], "probe-reviewer-input-capabilities")
+            self.resolve_reviewer_capabilities(first, env, structured=True)
+
+            version_count.write_text("0")
+            self.init_project(second)
+            self.run_configure(second, env=env)
+            state = self.run_configure(second, "answer", "--user-input", "1", env=env)
+            self.assertEqual(state["question"]["id"], "reviewer.choice")
+            state = self.run_configure(second, "answer", "--user-input", "1", env=env)
+            self.assertEqual(state["question"]["id"], "workflow.automation")
+            self.assertGreater(int(version_count.read_text()), 0)
+
+            state_root = second / ".engifoundry" / "cache" / "configurator"
+            self.assertEqual((state_root / "executor-input-mode").read_text(), "structured-json")
+            self.assertEqual((state_root / "reviewer-role-channel").read_text(), "system")
+
+    def test_version_change_invalidates_confirmed_capability_cache(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as bin_tmp:
+            root = Path(tmp)
+            first = root / "first"
+            second = root / "second"
+            first.mkdir()
+            second.mkdir()
+            env = self.fake_cli_env(Path(bin_tmp), "codex")
+
+            self.init_project(first)
+            self.run_configure(first, env=env)
+            self.run_configure(first, "answer", "--user-input", "1", env=env)
+            self.resolve_executor_capabilities(first, env, structured=True)
+
+            changed_env = env.copy()
+            changed_env["FAKE_CLI_VERSION"] = "2.0.0"
+            self.init_project(second)
+            self.run_configure(second, env=changed_env)
+            state = self.run_configure(second, "answer", "--user-input", "1", env=changed_env)
+            self.assertEqual(state["status"], "agent-action-required")
+            self.assertEqual(state["action"]["type"], "probe-executor-input-capabilities")
+
+    def test_executable_path_change_invalidates_confirmed_capability_cache(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as first_bin_tmp, tempfile.TemporaryDirectory() as second_bin_tmp:
+            root = Path(tmp)
+            first = root / "first"
+            second = root / "second"
+            first.mkdir()
+            second.mkdir()
+            first_env = self.fake_cli_env(Path(first_bin_tmp), "codex")
+            second_env = self.fake_cli_env(Path(second_bin_tmp), "codex")
+            second_env["ENGIFOUNDRY_USER_DATA_DIR"] = first_env["ENGIFOUNDRY_USER_DATA_DIR"]
+
+            self.init_project(first)
+            self.run_configure(first, env=first_env)
+            self.run_configure(first, "answer", "--user-input", "1", env=first_env)
+            self.resolve_executor_capabilities(first, first_env, structured=True)
+
+            self.init_project(second)
+            self.run_configure(second, env=second_env)
+            state = self.run_configure(second, "answer", "--user-input", "1", env=second_env)
+            self.assertEqual(state["status"], "agent-action-required")
+            self.assertEqual(state["action"]["type"], "probe-executor-input-capabilities")
+
+    def test_missing_command_never_uses_confirmed_capability_cache(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as bin_tmp:
+            root = Path(tmp)
+            first = root / "first"
+            second = root / "second"
+            first.mkdir()
+            second.mkdir()
+            bin_dir = Path(bin_tmp)
+            env = self.fake_cli_env(bin_dir, "codex")
+
+            self.init_project(first)
+            self.run_configure(first, env=env)
+            self.run_configure(first, "answer", "--user-input", "1", env=env)
+            self.resolve_executor_capabilities(first, env, structured=True)
+
+            (bin_dir / "codex").unlink()
+            self.init_project(second)
+            state = self.run_configure(second, env=env)
+            self.assertEqual([option["id"] for option in state["question"]["options"]], ["custom"])
+
+    def test_unconfirmed_capabilities_are_not_reused(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as bin_tmp:
+            root = Path(tmp)
+            first = root / "first"
+            second = root / "second"
+            first.mkdir()
+            second.mkdir()
+            env = self.fake_cli_env(Path(bin_tmp), "codex")
+
+            self.init_project(first)
+            self.run_configure(first, env=env)
+            self.run_configure(first, "answer", "--user-input", "1", env=env)
+            self.run_configure(
+                first, "resolve", "--resolution-status", "unconfirmed",
+                "--reason", "capability-uncertain", env=env,
+            )
+
+            self.init_project(second)
+            self.run_configure(second, env=env)
+            state = self.run_configure(second, "answer", "--user-input", "1", env=env)
+            self.assertEqual(state["status"], "agent-action-required")
+            self.assertEqual(state["action"]["type"], "probe-executor-input-capabilities")
+
+    def test_malformed_capability_cache_is_ignored(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as bin_tmp:
+            root = Path(tmp)
+            first = root / "first"
+            second = root / "second"
+            first.mkdir()
+            second.mkdir()
+            env = self.fake_cli_env(Path(bin_tmp), "codex")
+
+            self.init_project(first)
+            self.run_configure(first, env=env)
+            self.run_configure(first, "answer", "--user-input", "1", env=env)
+            self.resolve_executor_capabilities(first, env, structured=True)
+
+            records = list((Path(env["ENGIFOUNDRY_USER_DATA_DIR"]) / "probes" / "v1").glob("record-*"))
+            self.assertEqual(len(records), 1)
+            (records[0] / "input-mode").write_text("invented-mode")
+
+            self.init_project(second)
+            self.run_configure(second, env=env)
+            state = self.run_configure(second, "answer", "--user-input", "1", env=env)
+            self.assertEqual(state["status"], "agent-action-required")
+            self.assertEqual(state["action"]["type"], "probe-executor-input-capabilities")
 
     def test_four_question_flow_is_script_owned_and_single_choice(self):
         with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as bin_tmp:
