@@ -17,10 +17,10 @@ class EntryContractTests(unittest.TestCase):
         self.assertIn("load `engifoundry-init/SKILL.md`", content)
         self.assertIn("Initialization language without an explicit EngiFoundry identifier", content)
 
-    def test_unconfigured_actionable_work_loads_direct_fallback(self):
+    def test_unconfigured_actionable_work_loads_fallback(self):
         content = ENTRY.read_text()
         self.assertIn("actionable engineering work without initialization intent", content)
-        self.assertIn("load `engifoundry-router/SKILL.md` in unconfigured direct fallback mode", content)
+        self.assertIn("load `engifoundry-router/SKILL.md` in unconfigured fallback mode", content)
         self.assertIn("never a prerequisite", content)
         self.assertIn("Merely discussing or asking about EngiFoundry is not actionable", content)
 

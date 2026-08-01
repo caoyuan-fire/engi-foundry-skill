@@ -12,17 +12,18 @@ English documentation: [../README.md](../README.md).
 
 ## 为什么需要 EngiFoundry
 
-小而明确的改动通常可以直接执行。较大的任务更容易因为范围不清、上下文漂移、缺少验证、交接薄弱或自我 Review 偏差而失败。
+小而明确的操作通常只需 inline 执行；值得持久化的原子目标采用 direct。较大的任务更容易因为范围不清、上下文漂移、缺少验证、交接薄弱或自我 Review 偏差而失败。
 
 EngiFoundry 为 Agent 提供明确的工程契约，同时仍由 Agent 负责判断和执行：
 
-- 对边界明确、低风险的请求由主控直接执行，不使用 Executor；
+- 对持久任务标识没有实质价值的操作采用 inline；
+- 对一个值得持久化的原子目标由主控 direct 执行，不使用 Executor；
 - 只对重任务 Package 使用配置的 Executor；
 - 在 `.engifoundry/` 下保存工程事实和持久产出物；
-- 所有任务都必须通过基于证据的 Verify 完成闭环；
+- 每个 PAK 目标都必须通过基于证据的 Verify 完成闭环；
 - 轻任务由主控按需决定 Review，重任务则保留契约要求的 Review。
 
-工程严谨程度应随任务复杂度变化，默认不采用重型流程；但闭环是硬门禁，即使最轻的任务也必须在交付前证明本次执行合格、无范围漂移且可验收。
+工程严谨程度应随任务变化，默认不采用重型流程：inline 使用相称的即时证据，每个 PAK 则保留硬闭环门禁。
 
 ## 运行结构
 
@@ -36,13 +37,13 @@ Audit | Review | Docs
 - Entry 只检查 `./engifoundry.config.json`；已配置工程会自动路由可执行工程任务。
 - Router 声明可用契约、典型契约组合和已记录的状态事实。
 - Agent 根据用户目标选择并读取足够完整的契约集合。
-- Audit 判断新任务应直接执行还是编制 Package。
+- Audit 判断新任务应 inline、direct 还是编制 Package。
 - Review 是可复用规则集；轻任务 Review 可选，Package Job 则按契约决定，每次实际 Review 仍必须采用新的干净上下文。
-- 两种模式都必须 Verify。Direct Verify 是最终需求验收，Package Verify 则为 Deliver 提供证据。
+- 两种 PAK 模式都必须 Verify。Direct Verify 是最终需求验收，Package Verify 则为 Deliver 提供证据。
 - Docs 只在用户明确要求时提炼详细人读文档。
 - 状态描述当前工程事实，不是工作流事件。
 
-每项 EngiFoundry 工程执行都有 PAK 执行标识。Direct 工作只记录一个极简需求 Job，由主控执行，可按需 Review，并必须通过最终 Verify，但不进入 Exec 或 Deliver。Agent 自行选择与任务匹配的证据：UI 或交互调整可能需要实机或真实运行验证，确定性的路径 Bug 则可能需要针对性单测。完整编制的重任务 Package 使用典型的 Orch、Exec、Verify、Deliver 契约集合。
+每个受管理的 EngiFoundry 目标都有 PAK 执行标识；持久化没有实质价值的有界操作保持 inline，不创建记录。Direct 为一个整体验收边界记录一个极简需求 Job，即使其中包含有序的仓库、发布或制品操作，也仍由主控执行、按需 Review，并通过最终 Verify。只有独立成果或责任边界能够证明编排价值时，才使用包含 Orch、Exec、Verify、Deliver 的重型 Package。
 
 每次重任务 Executor 调用和每次独立 Reviewer 调用都必须携带零子 Agent 预算的 Worker 身份协议。Init 会把平台规范用户应用数据目录中仍可用的自定义 CLI 与模型选择列入前两个角色问题，并始终在列出前执行有界的 `command --version` 存在性与版本探测。随后它静默探测所选角色的输入能力，或复用角色严格匹配的已确认结论；优先使用已验证的原生结构化输入和独立指令通道，并以语义完全一致的标准文本 Envelope 兜底。每个任务 Envelope 都内嵌完整 handback schema，Worker 无需另行发现或猜测返回结构。两种 Worker 都不得成为主控或递归调用其他 Agent；主控负责校验 handback 并写入标准控制记录。
 
@@ -50,7 +51,7 @@ Audit | Review | Docs
 
 为当前 Agent 宿主安装插件后，可以在已初始化工程中直接工作。根配置会启用自动路由，用户不需要在每个工程请求中重复点名 EngiFoundry。
 
-在未初始化工程中，显式要求使用 EngiFoundry 完成可执行工程任务时，会采用宽松的主控 direct 降级路径。它只在 `.engifoundry/` 下创建极简 PAK 和验证证据，遵守基本工程纪律，但不要求先初始化。Agent 可以建议初始化以启用工程偏好、基于复杂度的 Package 选择、Executor 委派和自动化配置，但不会等待该选择才继续当前 direct 请求。
+在未初始化工程中，显式要求使用 EngiFoundry 完成可执行工程任务时，会采用宽松的主控降级路径。无需持久化的操作保持 inline；其余工作只在 `.engifoundry/` 下创建极简 direct PAK 和验证证据。Agent 可以建议初始化以启用工程偏好、Package 选择、Executor 委派和自动化配置，但不会等待该选择才继续当前请求。
 
 只有当初始化本身就是目标，或者工程需要启用完整配置运行时，才显式初始化：
 
@@ -73,7 +74,7 @@ engifoundry.config.json
   packages/
 ```
 
-基于配置的复杂度路由和重量级 Package 执行需要完成上述初始化，但显式调用的未配置 direct 工作不需要。如果工程已经使用旧版目录结构初始化，可通过 `.engifoundry.config.json` 或 `.engifoundry-packages/` 识别，应改为显式请求 EngiFoundry 迁移。历史产出物应优先原样继承到活跃结构，无法可靠继承时才归档；活跃控制 JSON 则由 Agent 根据检索到的工程事实重建。Init 会判断应执行迁移还是完整重新初始化。
+基于配置的路由和重量级 Package 执行需要完成上述初始化，但显式调用的未配置 inline 或 direct 工作不需要。如果工程已经使用旧版目录结构初始化，可通过 `.engifoundry.config.json` 或 `.engifoundry-packages/` 识别，应改为显式请求 EngiFoundry 迁移。历史产出物应优先原样继承到活跃结构，无法可靠继承时才归档；活跃控制 JSON 则由 Agent 根据检索到的工程事实重建。Init 会判断应执行迁移还是完整重新初始化。
 
 ## 安装
 

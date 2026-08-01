@@ -9,15 +9,15 @@ description: Declare EngiFoundry Node Skill contracts, their project-state signa
 
 When `./engifoundry.config.json` exists, this Router must be loaded before runtime contract selection on every user turn. It remains in session context, and the Agent may reread it whenever useful. After a stage operation completes, the Agent may reread this Router against current records before selecting more contracts.
 
-With a root configuration, read the configured Initialization record before applying runtime contracts. An Init interaction already active in the current conversation continues under the Init Lock. When initialization is `complete`, every new actionable engineering request uses the state signals below whether or not the user names EngiFoundry; Audit, not explicit invocation, selects `direct` or `package`.
+With a root configuration, read the configured Initialization record before applying runtime contracts. An Init interaction already active in the current conversation continues under the Init Lock. When initialization is `complete`, every new actionable engineering request uses the state signals below whether or not the user names EngiFoundry; Audit, not explicit invocation, selects `inline`, `direct`, or `package`.
 
 When the root configuration is absent, Entry loads this Router only for an explicit request to use EngiFoundry for actionable engineering work. When a root configuration exists but initialization is not `complete`, an equivalent explicit request may also use the fallback below; a request to continue or complete initialization reads Init instead. In either incomplete case, a request that does not explicitly ask to use EngiFoundry proceeds normally and is not captured by the incomplete runtime.
 
-## Unconfigured Direct Fallback
+## Unconfigured Fallback
 
 For an explicit actionable EngiFoundry request without complete Initialization, do not require or silently perform Init. The Agent may concisely suggest initialization for project preferences, Package planning, Executor delegation, or configured automation, then continues the current request without waiting for that choice.
 
-Use controlling-Agent `direct` regardless of task complexity; no heavyweight preferences or Executor contract exist. Do not read missing configuration, run Audit, create a `package` PAK, invoke Exec or Deliver, or infer preferences. Read Orch only for the unconfigured direct record contract and create the minimal PAK and `JOB-001` under the default `.engifoundry/packages/`. Implement under Group Rules: use test-first development for behavior changes when feasible, debug from reproduced evidence, select task-appropriate Test evidence, and close through mandatory Verify under the default `.engifoundry/artifacts/verification/`. These sparse records are not initialization, create no configuration or preferences, and a later explicit Init preserves and adopts them.
+No heavyweight preferences or Executor contract exist. Do not read missing configuration, run Audit, create a `package` PAK, invoke Exec or Deliver, or infer preferences. Use `inline` when a bounded operation can be completed and confirmed in the current context and a durable requirement, recovery, coordination, or acceptance record would add no material value; otherwise use controlling-Agent `direct` regardless of complexity. Inline follows Inline Rules without records. Direct reads Orch for the unconfigured record contract, creates the minimal PAK and `JOB-001` under `.engifoundry/packages/`, implements under Group Rules, and closes through mandatory Verify under `.engifoundry/artifacts/verification/`. These sparse records are not initialization, create no configuration or preferences, and a later explicit Init preserves and adopts them.
 
 ## Executor Worker Mode
 
@@ -46,8 +46,8 @@ For a machine-readable handback, require zero-noise output containing only the r
 | Recorded signal | Candidate contract |
 | --- | --- |
 | Initialization is incomplete and the user asks to continue it, or preferences are being changed. | `engifoundry-init` |
-| Entry selects unconfigured direct fallback for an explicit actionable request. | Minimal PAK direct action, then `engifoundry-verify`; never Audit or Package orchestration. |
-| A new actionable request has no PAK. | `engifoundry-orch` for Audit and PAK allocation. |
+| Entry selects unconfigured fallback for an explicit actionable request. | Apply the persistence boundary; inline action or minimal PAK direct action followed by `engifoundry-verify`, never Audit or Package orchestration. |
+| A new actionable request is not already bound to a PAK. | `engifoundry-audit`; inline action ends without allocation, while direct or package reads `engifoundry-orch`. |
 | A PAK declares `executionMode: direct` and its Job is incomplete. | Minimal PAK direct action under Group Rules. |
 | A direct Job has implementation output and current evidence but no successful verification. | `engifoundry-verify` for mandatory closure. |
 | Direct verification records `rework-required`. | Controlling-Agent bounded correction, then `engifoundry-verify` again. |
@@ -78,11 +78,11 @@ The Agent selects, combines, and rereads the Skill contracts needed to complete 
 
 ## PAK Mode
 
-Every current PAK declares `executionMode` as `direct`, `package`, or `migration`; mode is never inferred from record structure. A missing mode is valid only for a provenance-confirmed migrated legacy record. `direct` uses its minimal PAK record without Package planning, Exec, or Deliver, but always closes through Verify. `package` uses recorded state signals. Migration PAKs are historical, preserved without runtime Review, challenge, or routing.
+Every current PAK declares `executionMode` as `direct`, `package`, or `migration`; mode is never inferred from record structure. `inline` is deliberately absent because it creates no PAK. A missing mode is valid only for a provenance-confirmed migrated legacy record. `direct` uses its minimal PAK record without Package planning, Exec, or Deliver, but always closes through Verify. `package` uses recorded state signals. Migration PAKs are historical, preserved without runtime Review, challenge, or routing.
 
 ## Runtime Rules
 
-Before applying any runtime contract or direct work, read [runtime-rules.md](references/runtime-rules.md) in full. Also read it before any check-in, commit, push, or pause action. Its Repository Boundary, Pause Records, and Group Rules are binding.
+Before applying any runtime contract or inline or direct action, read [runtime-rules.md](references/runtime-rules.md) in full. Also read it before any check-in, commit, push, or pause action. Its Repository Boundary, Inline Rules, Pause Records, and Group Rules are binding.
 
 ## Supporting Skills
 

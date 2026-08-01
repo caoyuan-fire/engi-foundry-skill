@@ -12,17 +12,18 @@ Keyword: `engifoundry`.
 
 ## Why EngiFoundry
 
-Small, clear changes often need only direct execution. Larger work fails more often through unclear scope, context drift, missing verification, weak handoff, or self-review bias.
+Small, clear operations often need only inline execution. Durable atomic goals use direct execution; larger work fails more often through unclear scope, context drift, missing verification, weak handoff, or self-review bias.
 
 EngiFoundry gives the Agent explicit engineering contracts while leaving the Agent responsible for judgment and execution:
 
-- use controlling-Agent direct work for bounded, low-risk requests, without an Executor;
+- use inline action when durable task identity adds no material value;
+- use controlling-Agent direct work for one durable atomic goal, without an Executor;
 - use the configured Executor only for heavyweight Package work;
 - preserve project facts and durable artifacts under `.engifoundry/`;
-- always close task goals through evidence-based Verify;
+- close every PAK goal through evidence-based Verify;
 - review direct work only when the controlling Agent finds it useful, while preserving required Package Review.
 
-Engineering rigor scales with the task. Heavyweight process is not the default, but closure is a hard gate: even the lightest task must be shown qualified, free of scope drift, and acceptable before delivery.
+Engineering rigor scales with the task. Heavyweight process is not the default: inline action uses proportionate immediate evidence, while every PAK has a hard closure gate.
 
 ## Runtime
 
@@ -36,13 +37,13 @@ Audit | Review | Docs
 - Entry checks only `./engifoundry.config.json`; configured projects route actionable engineering work automatically.
 - Router declares the available contracts, typical contract combinations, and recorded state signals.
 - The Agent selects and reads the contracts needed to reach the user's requested endpoint.
-- Audit classifies new work as direct or packaged.
+- Audit classifies new work as inline, direct, or packaged.
 - Review is a reusable rule set; direct Review is optional, Package Jobs use it when their contract requires it, and every actual Review runs in a fresh Reviewer Agent context.
-- Verify is mandatory for both modes. Direct Verify is final requirement acceptance; Package Verify supplies evidence for Deliver.
+- Verify is mandatory for both PAK modes. Direct Verify is final requirement acceptance; Package Verify supplies evidence for Deliver.
 - Docs produces detailed human-readable documents only when explicitly requested.
 - States describe current project facts; they are not workflow events.
 
-Every EngiFoundry engineering action has a PAK execution identity. Direct work records one minimal requirement Job, is implemented by the controlling Agent, may use Review, and must pass final Verify without entering Exec or Deliver. The Agent selects task-appropriate evidence: UI or interaction work may need real runtime or device validation, while a deterministic path bug may need a focused unit test. Fully planned heavyweight Package work uses the typical Orch, Exec, Verify, and Deliver contract set.
+Every managed EngiFoundry goal has a PAK execution identity; bounded operations whose persistence would add no material value stay inline without records. Direct work records one minimal requirement Job for one overall acceptance boundary, even when it contains ordered repository, release, or publication steps. The controlling Agent implements it, may use Review, and must pass final Verify without entering Exec or Deliver. Fully planned heavyweight Package work is reserved for independent outcomes or responsibility boundaries that justify Orch, Exec, Verify, and Deliver overhead.
 
 Every heavyweight Executor invocation and every independent Reviewer invocation uses a mandatory worker identity protocol with zero child-Agent budget. Init lists still-available custom CLI and model selections from the platform-standard user application-data directory in both role questions, always running a bounded `command --version` existence/version probe before listing them. It then silently probes the selected role's input capabilities or reuses an exactly matching role-specific confirmed conclusion, prefers verified native structured input and a separate instruction channel, and falls back to an equivalent canonical text envelope. Every task envelope embeds the complete handback schema, so a Worker never has to discover or guess its return shape. Neither worker becomes the controlling Agent or recursively invokes another Agent; the controlling Agent validates each handback and owns canonical control records.
 
@@ -50,7 +51,7 @@ Every heavyweight Executor invocation and every independent Reviewer invocation 
 
 Install the plugin for your Agent host and work normally in an initialized project. The root configuration activates automatic routing; users do not need to name EngiFoundry for each engineering request.
 
-In an uninitialized project, explicitly requesting EngiFoundry for actionable engineering work uses a permissive controlling-Agent direct fallback. It creates only a minimal PAK and verification evidence under `.engifoundry/`, applies the basic engineering discipline, and does not require initialization. The Agent may suggest initialization to enable project preferences, complexity-based Package selection, Executor delegation, and configured automation, but continues the direct request without waiting.
+In an uninitialized project, explicitly requesting EngiFoundry for actionable engineering work uses a permissive controlling-Agent fallback. It keeps non-persistent operations inline; otherwise it creates only a minimal direct PAK and verification evidence under `.engifoundry/`. The Agent may suggest initialization to enable project preferences, Package selection, Executor delegation, and configured automation, but continues the request without waiting.
 
 Initialize explicitly when that is the requested outcome or when the project should enable the complete configured runtime:
 
@@ -73,7 +74,7 @@ engifoundry.config.json
   packages/
 ```
 
-Initialization is required for configured complexity-based routing and heavyweight Package execution, but not for explicit unconfigured direct work. If a project was initialized by an older EngiFoundry layout, identified by `.engifoundry.config.json` or `.engifoundry-packages/`, explicitly request an EngiFoundry migration instead. Historical artifacts are inherited into the active structure without rewriting their contents whenever possible; archival is only a fallback. Active control JSON is rebuilt from inspected project facts. Init determines whether migration or a full re-initialization is appropriate.
+Initialization is required for configured routing and heavyweight Package execution, but not for explicit unconfigured inline or direct work. If a project was initialized by an older EngiFoundry layout, identified by `.engifoundry.config.json` or `.engifoundry-packages/`, explicitly request an EngiFoundry migration instead. Historical artifacts are inherited into the active structure without rewriting their contents whenever possible; archival is only a fallback. Active control JSON is rebuilt from inspected project facts. Init determines whether migration or a full re-initialization is appropriate.
 
 ## Installation
 

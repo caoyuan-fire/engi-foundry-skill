@@ -18,14 +18,14 @@
 
 Roadmaps at package root or Phase level remain optional and exist only when meaningful planning facts require them.
 
-For unconfigured direct fallback, `<package-root>` is `.engifoundry/packages/`. Only the direct layout is valid. The sparse records do not constitute project initialization and Init may later adopt them into the completed scaffold without changing their identifiers or contents.
+For the unconfigured fallback direct path, `<package-root>` is `.engifoundry/packages/`. Only the direct layout is valid. Inline creates no layout. The sparse records do not constitute project initialization and Init may later adopt them into the completed scaffold without changing their identifiers or contents.
 
 ## Level Responsibilities
 
 | Level | Semantic | Responsibility | Quality Gate |
 | --- | --- | --- | --- |
 | `PHASE-*` | Engineering period, stage, or milestone | Groups goals scheduled for one meaningful period. | Phase status and roadmap alignment. |
-| `PAK-*` | One complete task goal | Always records execution identity; direct is minimal and package is fully planned. | Explicit `executionMode`; direct requires final Verify, while only package uses Planning Review and Deliver. |
+| `PAK-*` | One managed task goal | Records durable execution identity when it has material value; direct is minimal and package is fully planned. | Explicit `executionMode`; direct requires final Verify, while only package uses Planning Review and Deliver. |
 | `JOB-*` | One bounded action | Direct has one concise requirement contract; package records dependencies, scope, acceptance, and outputs. | Package Job uses explicit `reviewRequired`; direct Review is optional and selected by the controlling Agent. |
 
 ## Identifiers
@@ -75,7 +75,7 @@ Direct and package state meanings are defined with their mode-specific contracts
 }
 ```
 
-Direct execution status is `in-progress`, `verifying`, `completed`, or factual `blocked`. It has exactly one concise `job.md` containing the authorized requirement and acceptance boundary. The Job becomes `completed` when implementation output and task-appropriate evidence exist; execution becomes `verifying` until the mandatory Verify record concludes `verified`. Only then may execution become `completed`. A `rework-required` Verify conclusion returns execution to `in-progress` for bounded controlling-Agent correction. Missing package-only fields are valid and never trigger Planning Review, Exec delegation, Package extensions, or Deliver. Optional Review and mandatory Verify records are referenced as evidence rather than expanding the direct control structure.
+Direct execution status is `in-progress`, `verifying`, `completed`, or factual `blocked`. It has exactly one `job.md` containing the authorized requirement and overall acceptance boundary, plus any ordered actions, checkpoints, approvals, and proportionate controls needed for that atomic goal. The Job becomes `completed` when implementation output and task-appropriate evidence exist; execution becomes `verifying` until the mandatory Verify record concludes `verified`. Only then may execution become `completed`. A `rework-required` Verify conclusion returns execution to `in-progress` for bounded controlling-Agent correction. Missing package-only fields are valid and never trigger Planning Review, Exec delegation, Package extensions, or Deliver. Optional Review and mandatory Verify records are referenced as evidence rather than expanding the direct control structure.
 
 A provenance-confirmed schema-version-2 direct record already completed before this closure contract remains historical and may lack `verificationRef`. Do not reinterpret or reopen it. Before continuing any incomplete older direct record, minimally add `execution.verificationRef: null` and apply the current mandatory Verify gate.
 
@@ -144,7 +144,7 @@ Job type is `delegable`, `primary-control-only`, `review-only`, or `blocked`. `r
 
 ## Human Files
 
-`summary.md` explains package background, goal, scope, non-goals, current and target state, Job overview, dependency and compatibility duties, risks, acceptance, and closeout. `job.md` explains one bounded outcome and its needed context. Markdown never overrides JSON control fields.
+`summary.md` explains why independent orchestration is useful, then the package background, goal, scope, non-goals, current and target state, Job overview, dependency and compatibility duties, risks, acceptance, and closeout. The rationale names the independent outcomes or responsibility boundary rather than citing step count, file count, risk, or publication activity alone. `job.md` explains one bounded outcome and its needed context. Markdown never overrides JSON control fields.
 
 ## Review Facts
 

@@ -343,7 +343,7 @@ class OrchScriptsTests(unittest.TestCase):
     def test_contract_defines_period_goal_and_step_levels(self):
         contract = (ORCH_SCRIPTS.parent / "references" / "contracts.md").read_text()
         self.assertIn("| `PHASE-*` | Engineering period", contract)
-        self.assertIn("| `PAK-*` | One complete task goal", contract)
+        self.assertIn("| `PAK-*` | One managed task goal", contract)
         self.assertIn("| `JOB-*` | One bounded action", contract)
 
     def test_orch_selects_review_by_scope_and_impact(self):

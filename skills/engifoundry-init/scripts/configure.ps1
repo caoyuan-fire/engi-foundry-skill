@@ -462,7 +462,7 @@ function Emit-Workflow {
   } else {
     $id = "workflow.action-preference"
     $prompt = if ($Locale -like "zh*") { "请选择你偏好的任务处理方式：" } else { "Choose your preferred way to handle tasks:" }
-    $labels = if ($Locale -like "zh*") { @("优先完整编制（存在独立目标、验收、委派或风险控制价值时优先按重任务编制；轻任务仍由主控直接执行、按需 Review 并强制 Verify）", "平衡模式（有独立验收单元、显著依赖风险、委派或交接时按重任务编制；其余轻任务极简执行并强制 Verify，推荐）", "优先直接执行（默认由主控极简执行，不用 Executor、按需 Review；仅在确有重任务价值时升级，但始终强制 Verify）") } else { @("Package first (fully plan heavyweight work with independent goals, acceptance, delegation, or risk-control value; light work stays controlling-Agent direct with optional Review and mandatory Verify)", "Balanced (package independent acceptance units, material dependency risk, delegation, or handoff; keep other work maximally light with mandatory Verify; recommended)", "Direct first (use controlling-Agent minimal execution without Executor and with optional Review; upgrade only for clear heavyweight value, but always require Verify)") }
+    $labels = if ($Locale -like "zh*") { @("优先完整编制（存在真正独立的成果或责任边界时优先采用重任务；原子目标保持 direct）", "平衡模式（独立验收、依赖协调、委派或交接有实质价值时采用重任务；否则选择 inline 或 direct，推荐）", "优先直接执行（默认选择 inline 或 direct；仅在独立执行或协调价值明确时采用重任务）") } else { @("Package first (prefer heavyweight work when genuinely independent outcomes or responsibility boundaries exist; keep atomic goals direct)", "Balanced (use heavyweight work when independent acceptance, dependency coordination, delegation, or handoff has material value; otherwise use inline or direct; recommended)", "Direct first (default to inline or direct; use heavyweight work only for clear independent execution or coordination value)") }
   }
   $options = for ($index = 0; $index -lt 3; $index++) {
     [ordered]@{ id = "$($index + 1)"; displayNumber = $index + 1; label = $labels[$index]; behavior = "select-value" }
@@ -554,9 +554,9 @@ function Commit-Configuration {
       "full-auto" { "全自动（自动推进重任务 Job、所需 Review、PAK Verify 和 Deliver）" }
     }
     $actionLabel = switch ($State.actionPreference) {
-      "package-first" { "优先完整编制（存在独立目标、验收、委派或风险控制价值时优先按重任务编制；轻任务仍由主控直接执行、按需 Review 并强制 Verify）" }
-      "balanced" { "平衡模式（有独立验收单元、显著依赖风险、委派或交接时按重任务编制；其余轻任务极简执行并强制 Verify，推荐）" }
-      "direct-first" { "优先直接执行（默认由主控极简执行，不用 Executor、按需 Review；仅在确有重任务价值时升级，但始终强制 Verify）" }
+      "package-first" { "优先完整编制（存在真正独立的成果或责任边界时优先采用重任务；原子目标保持 direct）" }
+      "balanced" { "平衡模式（独立验收、依赖协调、委派或交接有实质价值时采用重任务；否则选择 inline 或 direct，推荐）" }
+      "direct-first" { "优先直接执行（默认选择 inline 或 direct；仅在独立执行或协调价值明确时采用重任务）" }
     }
     $lines = @(
       "重任务执行 Agent CLI：$($State.executor.label)",
@@ -573,9 +573,9 @@ function Commit-Configuration {
       "full-auto" { "Full auto (advance heavyweight Jobs, required Reviews, PAK Verify, and Deliver automatically)" }
     }
     $actionLabel = switch ($State.actionPreference) {
-      "package-first" { "Package first (fully plan heavyweight work with independent goals, acceptance, delegation, or risk-control value; light work stays controlling-Agent direct with optional Review and mandatory Verify)" }
-      "balanced" { "Balanced (package independent acceptance units, material dependency risk, delegation, or handoff; keep other work maximally light with mandatory Verify; recommended)" }
-      "direct-first" { "Direct first (use controlling-Agent minimal execution without Executor and with optional Review; upgrade only for clear heavyweight value, but always require Verify)" }
+      "package-first" { "Package first (prefer heavyweight work when genuinely independent outcomes or responsibility boundaries exist; keep atomic goals direct)" }
+      "balanced" { "Balanced (use heavyweight work when independent acceptance, dependency coordination, delegation, or handoff has material value; otherwise use inline or direct; recommended)" }
+      "direct-first" { "Direct first (default to inline or direct; use heavyweight work only for clear independent execution or coordination value)" }
     }
     $lines = @(
       "Heavyweight execution Agent CLI: $($State.executor.label)",

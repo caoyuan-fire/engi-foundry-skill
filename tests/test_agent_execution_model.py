@@ -55,6 +55,14 @@ class AgentExecutionModelTests(unittest.TestCase):
         self.assertNotIn("`sh scripts/orch.sh", content)
         self.assertNotIn("`./engifoundry.config.json`", content)
 
+    def test_package_orchestration_requires_existing_narrative_value(self):
+        skill = (SKILLS / "engifoundry-orch" / "SKILL.md").read_text()
+        contract = (SKILLS / "engifoundry-orch" / "references" / "contracts.md").read_text()
+        self.assertIn("independent outcomes or a responsibility, acceptance, delegation, or handoff boundary", skill)
+        self.assertIn("existing `summary.md`; do not add a control field", skill)
+        self.assertIn("why independent orchestration is useful", contract)
+        self.assertIn("rather than citing step count, file count, risk, or publication activity alone", contract)
+
 
 if __name__ == "__main__":
     unittest.main()

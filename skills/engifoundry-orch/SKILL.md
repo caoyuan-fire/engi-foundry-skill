@@ -1,35 +1,36 @@
 ---
 name: engifoundry-orch
-description: Audit new engineering work and orchestrate Phase, PAK, and Job contracts without executing them. Use for task orchestration, package creation or revision, roadmap planning, Job decomposition, and rework after package review.
+description: Materialize direct or Package execution contracts and orchestrate Phase, PAK, and Job records without executing them. Use after classification, for package creation or revision, roadmap planning, Job decomposition, and rework after package review.
 ---
 
 # EngiFoundry Orch
 
-`<project-root>` is the root of the target project. It normally contains `engifoundry.config.json`; the Router-authorized unconfigured direct fallback is the only exception. `<orch-skill-root>` is the directory containing this `SKILL.md`. These are independent locations: never infer the project root from the Skill installation path, and never look for bundled Orch resources under the project root.
+`<project-root>` is the root of the target project. It normally contains `engifoundry.config.json`; the Router-authorized unconfigured fallback direct path is the only exception. `<orch-skill-root>` is the directory containing this `SKILL.md`. These are independent locations: never infer the project root from the Skill installation path, and never look for bundled Orch resources under the project root.
 
 For configured work, read `<project-root>/engifoundry.config.json`, the project-owned workspace guide, the Workflow config, and `<orch-skill-root>/references/contracts.md` before writing records. For `package`, also read the complete Executor/Reviewer config and schema. Every Planning Review uses the configured Reviewer under `engifoundry-review`.
 
-For Router-authorized unconfigured direct fallback, read only `<orch-skill-root>/references/contracts.md`. Use `.engifoundry/packages/`, create or reuse `PHASE-001`, and create only a `direct` PAK with one concise Job. Do not run Audit or create project configuration, workspace, Workflow, Executor, Reviewer, Package, or delivery records. These sparse paths are compatible with later Init adoption.
+For the Router-authorized unconfigured fallback direct path, read only `<orch-skill-root>/references/contracts.md`. Use `.engifoundry/packages/`, create or reuse `PHASE-001`, and create only a `direct` PAK with one concise Job. Do not run Audit or create project configuration, workspace, Workflow, Executor, Reviewer, Package, or delivery records. These sparse paths are compatible with later Init adoption. Inline fallback never reads Orch.
 
 ## Boundary
 
-The Agent applies this contract to turn a task goal into execution input. While doing so, it does not select an Executor, edit implementation, perform delivery verification, or close delivery.
+The Agent applies this contract to turn a classified task goal into execution input. While doing so, it does not select an Executor, edit implementation, perform delivery verification, or close delivery.
 
-For a new actionable task not already bound to a PAK or Job, read `engifoundry-audit` and classify the task facts:
+For configured new work, Router reads `engifoundry-audit` before selecting Orch:
 
 - `direct`: create the minimal PAK and one Job requirement contract, then the controlling Agent implements it under Router Group Rules and closes it through Verify.
 - `package`: the Agent applies this contract to create execution input.
-- `blocked`: the available facts do not support safe direct action or packaging.
 
-Do not re-audit explicit continuation of an existing PAK or Job.
+`inline` and `blocked` do not read Orch. Do not re-audit a supplied classification or explicit continuation of an existing PAK or Job.
 
 `executionMode` is authoritative and is never inferred from files or field count. `migration`, or a missing mode with confirmed migration provenance, is preserved without Review, challenge, or runtime activation.
 
 ## Direct Record
 
-For `direct`, allocate one PAK and `JOB-001`, write the concise authorized requirement and acceptance boundary in `job.md`, and record only current status, evidence references, and `execution.verificationRef` in `package.config.json`. The controlling Agent performs the work without Executor delegation, selects only task-appropriate Test evidence, and may arrange a bounded Review when it has concrete value. After implementation, set the Job to `completed` and execution to `verifying`; Verify is mandatory. Only a direct Verify result of `verified` permits execution status `completed`. The sparse structure is complete for its mode and does not trigger Planning Review, Exec delegation, Package verification extensions, or Deliver.
+For `direct`, allocate one PAK and `JOB-001`, write the authorized requirement and overall acceptance boundary in `job.md`, and record only current status, evidence references, and `execution.verificationRef` in `package.config.json`. The narrative may contain the ordered actions, approvals, checkpoints, and controls needed for one atomic goal; these do not become separate Jobs without independent outcomes. The controlling Agent performs the work without Executor delegation, selects task-appropriate evidence, and may arrange bounded Review when it has concrete value. After implementation, set the Job to `completed` and execution to `verifying`; Verify is mandatory. Only a direct Verify result of `verified` permits execution status `completed`. The sparse structure is complete for its mode and does not trigger Planning Review, Exec delegation, Package verification extensions, or Deliver.
 
 ## Package Orchestration
+
+Before allocation, confirm the classification facts identify independent outcomes or a responsibility, acceptance, delegation, or handoff boundary that direct cannot represent. State that orchestration value in the existing `summary.md`; do not add a control field for it. Steps, files, risk, or publication activity alone are insufficient.
 
 1. Resolve the relevant Phase from `phase.index.json`, Phase status, and Roadmaps. Use `PHASE-001` when the project has no meaningful period model.
 2. Allocate Phase, PAK, and Job identifiers monotonically. Never reuse or renumber identifiers.

@@ -90,6 +90,7 @@ class RoutingContractTests(unittest.TestCase):
         self.assertIn("never inferred from record structure", content)
         self.assertIn("Migration PAKs are historical", content)
         self.assertIn("Minimal PAK direct action", content)
+        self.assertIn("`inline` is deliberately absent because it creates no PAK", content)
 
     def test_destinations_are_declared_not_prescribed(self):
         content = ROUTER.read_text()
@@ -117,24 +118,32 @@ class RoutingContractTests(unittest.TestCase):
         self.assertIn("does not explicitly ask to use EngiFoundry proceeds normally", content)
         self.assertIn("request to continue or complete initialization reads Init", content)
 
-    def test_unconfigured_explicit_work_uses_direct_fallback(self):
+    def test_unconfigured_explicit_work_uses_inline_or_direct_fallback(self):
         content = ROUTER.read_text()
-        self.assertIn("## Unconfigured Direct Fallback", content)
+        self.assertIn("## Unconfigured Fallback", content)
         self.assertIn("do not require or silently perform Init", content)
         self.assertIn("continues the current request without waiting", content)
-        self.assertIn("controlling-Agent `direct` regardless of task complexity", content)
+        self.assertIn("Use `inline` when a bounded operation can be completed and confirmed", content)
+        self.assertIn("controlling-Agent `direct` regardless of complexity", content)
         self.assertIn("Do not read missing configuration, run Audit", content)
-        self.assertIn("default `.engifoundry/packages/`", content)
-        self.assertIn("default `.engifoundry/artifacts/verification/`", content)
-        self.assertIn("test-first development for behavior changes when feasible", content)
-        self.assertIn("debug from reproduced evidence", content)
+        self.assertIn("under `.engifoundry/packages/`", content)
+        self.assertIn("under `.engifoundry/artifacts/verification/`", content)
         self.assertIn("mandatory Verify", content)
         self.assertIn("later explicit Init preserves and adopts", content)
+
+    def test_inline_has_no_control_records_but_keeps_safety(self):
+        router = ROUTER.read_text()
+        content = RUNTIME_RULES.read_text()
+        self.assertIn("inline action ends without allocation", router)
+        self.assertIn("## Inline Rules", content)
+        self.assertIn("no PAK, Node sequence, durable EngiFoundry record", content)
+        self.assertIn("authorization, repository, and destructive-action boundaries", content)
+        self.assertIn("proportionate immediate evidence", content)
 
     def test_group_rules_make_direct_light_but_closure_mandatory(self):
         router = ROUTER.read_text()
         content = RUNTIME_RULES.read_text()
-        self.assertIn("Before applying any runtime contract or direct work", router)
+        self.assertIn("Before applying any runtime contract or inline or direct action", router)
         self.assertIn("runtime-rules.md", router)
         self.assertIn("in full", router)
         for rule in (
@@ -149,6 +158,12 @@ class RoutingContractTests(unittest.TestCase):
         ):
             self.assertIn(rule, content)
         self.assertIn("light process never relaxes this closure requirement", content)
+
+    def test_direct_is_atomic_not_single_step(self):
+        content = RUNTIME_RULES.read_text()
+        self.assertIn("one durable goal and overall acceptance boundary, not a limit on steps", content)
+        self.assertIn("repository, release, migration, or delivery operations", content)
+        self.assertIn("without expanding the PAK solely to express rigor", content)
 
     def test_contract_is_the_global_continuation_standard(self):
         content = RUNTIME_RULES.read_text()

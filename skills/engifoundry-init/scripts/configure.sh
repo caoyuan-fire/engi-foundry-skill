@@ -446,9 +446,9 @@ emit_workflow() {
   else
     question_id="workflow.action-preference"
     if [ "$locale" = zh-CN ] || [ "$locale" = zh ]; then
-      prompt="请选择你偏好的任务处理方式："; labels='优先完整编制（存在独立目标、验收、委派或风险控制价值时优先按重任务编制；轻任务仍由主控直接执行、按需 Review 并强制 Verify）|平衡模式（有独立验收单元、显著依赖风险、委派或交接时按重任务编制；其余轻任务极简执行并强制 Verify，推荐）|优先直接执行（默认由主控极简执行，不用 Executor、按需 Review；仅在确有重任务价值时升级，但始终强制 Verify）'
+      prompt="请选择你偏好的任务处理方式："; labels='优先完整编制（存在真正独立的成果或责任边界时优先采用重任务；原子目标保持 direct）|平衡模式（独立验收、依赖协调、委派或交接有实质价值时采用重任务；否则选择 inline 或 direct，推荐）|优先直接执行（默认选择 inline 或 direct；仅在独立执行或协调价值明确时采用重任务）'
     else
-      prompt="Choose your preferred way to handle tasks:"; labels='Package first (fully plan heavyweight work with independent goals, acceptance, delegation, or risk-control value; light work stays controlling-Agent direct with optional Review and mandatory Verify)|Balanced (package independent acceptance units, material dependency risk, delegation, or handoff; keep other work maximally light with mandatory Verify; recommended)|Direct first (use controlling-Agent minimal execution without Executor and with optional Review; upgrade only for clear heavyweight value, but always require Verify)'
+      prompt="Choose your preferred way to handle tasks:"; labels='Package first (prefer heavyweight work when genuinely independent outcomes or responsibility boundaries exist; keep atomic goals direct)|Balanced (use heavyweight work when independent acceptance, dependency coordination, delegation, or handoff has material value; otherwise use inline or direct; recommended)|Direct first (default to inline or direct; use heavyweight work only for clear independent execution or coordination value)'
     fi
   fi
   old_ifs=$IFS; IFS='|'; set -- $labels; IFS=$old_ifs
@@ -628,9 +628,9 @@ commit_configuration() {
       full-auto) automation_label='全自动（自动推进重任务 Job、所需 Review、PAK Verify 和 Deliver）' ;;
     esac
     case "$action_preference" in
-      package-first) action_label='优先完整编制（存在独立目标、验收、委派或风险控制价值时优先按重任务编制；轻任务仍由主控直接执行、按需 Review 并强制 Verify）' ;;
-      balanced) action_label='平衡模式（有独立验收单元、显著依赖风险、委派或交接时按重任务编制；其余轻任务极简执行并强制 Verify，推荐）' ;;
-      direct-first) action_label='优先直接执行（默认由主控极简执行，不用 Executor、按需 Review；仅在确有重任务价值时升级，但始终强制 Verify）' ;;
+      package-first) action_label='优先完整编制（存在真正独立的成果或责任边界时优先采用重任务；原子目标保持 direct）' ;;
+      balanced) action_label='平衡模式（独立验收、依赖协调、委派或交接有实质价值时采用重任务；否则选择 inline 或 direct，推荐）' ;;
+      direct-first) action_label='优先直接执行（默认选择 inline 或 direct；仅在独立执行或协调价值明确时采用重任务）' ;;
     esac
     line1="重任务执行 Agent CLI：$executor_label"; line2="独立审查 Agent CLI（轻任务按需）：$reviewer_label"
     line3="重任务流程自动化程度：$automation_label"; line4="任务处理方式：$action_label"
@@ -642,9 +642,9 @@ commit_configuration() {
       full-auto) automation_label='Full auto (advance heavyweight Jobs, required Reviews, PAK Verify, and Deliver automatically)' ;;
     esac
     case "$action_preference" in
-      package-first) action_label='Package first (fully plan heavyweight work with independent goals, acceptance, delegation, or risk-control value; light work stays controlling-Agent direct with optional Review and mandatory Verify)' ;;
-      balanced) action_label='Balanced (package independent acceptance units, material dependency risk, delegation, or handoff; keep other work maximally light with mandatory Verify; recommended)' ;;
-      direct-first) action_label='Direct first (use controlling-Agent minimal execution without Executor and with optional Review; upgrade only for clear heavyweight value, but always require Verify)' ;;
+      package-first) action_label='Package first (prefer heavyweight work when genuinely independent outcomes or responsibility boundaries exist; keep atomic goals direct)' ;;
+      balanced) action_label='Balanced (use heavyweight work when independent acceptance, dependency coordination, delegation, or handoff has material value; otherwise use inline or direct; recommended)' ;;
+      direct-first) action_label='Direct first (default to inline or direct; use heavyweight work only for clear independent execution or coordination value)' ;;
     esac
     line1="Heavyweight execution Agent CLI: $executor_label"; line2="Independent Review Agent CLI (optional for light work): $reviewer_label"
     line3="Heavyweight workflow automation: $automation_label"; line4="Task handling: $action_label"

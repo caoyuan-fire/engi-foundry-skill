@@ -1,30 +1,36 @@
 ---
 name: engifoundry-audit
-description: Classify new EngiFoundry work for a minimal direct PAK, a fully planned Package PAK, or a factual block. Use when deciding the required orchestration depth.
+description: Classify new EngiFoundry work for inline action, a minimal direct PAK, a fully planned Package PAK, or a factual block. Use when deciding whether durable task identity and heavyweight orchestration add material value.
 ---
 
 # EngiFoundry Audit
 
-Use this classification only after complete Initialization. Read the configured Workflow file and inspect only the new task facts needed for classification. Unconfigured direct fallback bypasses Audit because it has no project preference or heavyweight execution authority.
+Use this classification only after complete Initialization. Read the configured Workflow file and inspect only the new task facts needed for classification. Unconfigured fallback uses the equivalent Router boundary without project preferences or heavyweight execution authority.
 
 ## Boundary
 
-The Agent applies these rules only to classify new work as `direct`, `package`, or `blocked`. Classification does not execute, plan, split Jobs, edit files, ask for approval, or write durable records. Work already bound to a PAK or Job does not need another Audit classification.
+The Agent applies these rules only to classify new work as `inline`, `direct`, `package`, or `blocked`. Classification does not execute, plan, split Jobs, edit files, ask for approval, or write durable records. Continue work already bound to a PAK or Job under that identity instead of allocating another one.
 
 Keep only concise observed facts sufficient to support the classification. Do not introduce recommendations or proposed implementation.
 
 ## Decision
 
-Classify as `package` regardless of preference when the user explicitly requests full Package or Job orchestration, the work requires Executor delegation or durable cross-session or human handoff, or direct action cannot reliably control material security, data, release, migration, destructive, or delivery risk. Executor use is a heavyweight-path signal; a `direct` task is always executed by the controlling Agent. A possible need for bounded independent Review does not by itself make a task `package`.
+Prefer the lightest path that preserves sufficient control. First decide whether a PAK has material persistence value, then whether heavyweight orchestration has material execution value. Risk strengthens safeguards and evidence on the selected path; it changes topology only when those controls require an independent responsibility, acceptance, delegation, or handoff boundary.
 
-Multiple operations do not by themselves justify `package`. Locating, editing, and testing are ordinary steps inside one atomic goal. Treat work as meaningfully decomposable when most proposed Jobs have an independent outcome, independent acceptance, independent Review value, and a dependency or handoff worth recording.
+Classify as `inline` when a bounded operation can be completed and confirmed in the current context and a durable requirement, recovery, coordination, or acceptance record would add no material value. Existing PAK, commit, issue, or release identity may already supply sufficient traceability. Inline is a judgment, not a checklist or synonym for low effort; do not use it when the user requests a PAK or when safe control requires durable task evidence.
 
-Otherwise apply `actionPreference`. Prefer the lightest classification that can still close the task without scope drift and with conclusive final verification:
+Otherwise classify one goal, one controlling execution unit, and one overall acceptance boundary as `direct`. A direct goal may contain many ordered steps, files, checks, approvals, external systems, checkpoints, or repository and publication operations. Their number, risk, or sequencing does not make them independent Jobs. The controlling Agent executes direct work without Executor delegation and may arrange bounded Review when it has concrete value.
 
-- `package-first`: prefer `package` when meaningful decomposition exists; keep atomic work `direct` even when it has several execution steps.
-- `balanced`: use `package` for multiple independently acceptable units, material dependency risk, delegation, or handoff; otherwise use `direct`.
-- `direct-first`: use `direct` unless full orchestration has demonstrable decomposition, Review, risk-control, delegation, or handoff value.
+Classify as `package` regardless of preference when the user explicitly requests full Package or Job orchestration, Executor delegation is required, or reliable execution requires independently acceptable outcomes, separate responsibility or approval, or durable cross-session or human handoff between work units. Meaningful decomposition normally gives most proposed Jobs an independent outcome, acceptance, and Review value plus a dependency or handoff worth recording. A possible Review, stronger evidence, or recovery checkpoint inside one execution unit is not enough.
 
-Ordinary implementation uncertainty inside one atomic goal does not produce `package`. Unresolved scope, independent-deliverable, dependency, handoff, or material-risk ambiguity produces `package`, not `blocked`. Use `blocked` only when an objective inaccessible or invalid required input prevents classification and no available fact supports either actionable result. State the exact input and observed failure.
+Security, data, release, migration, destructive, and delivery risk require proportionate authorization, safeguards, evidence, and verification. They require `package` only when a single direct execution unit cannot reliably contain them without one of the independent boundaries above. Do not select `package` solely because work has many operations or files, invokes external systems, or includes commit, push, tag, publish, release, migration, rollback, or destructive commands.
 
-Both actionable results read Orch. `direct` creates one minimal PAK and Job requirement contract before the controlling Agent acts; `package` creates the complete planned contracts. Classification itself still writes nothing.
+Apply `actionPreference` only after these boundaries:
+
+- `package-first`: prefer `package` when useful independent units genuinely exist; keep atomic work `direct`.
+- `balanced`: use `package` for independently acceptable units, material dependency coordination, delegation, or handoff; otherwise use `direct`.
+- `direct-first`: use `direct` unless full orchestration has demonstrable independent execution or coordination value.
+
+Ordinary uncertainty, difficulty, duration, or failed attempts inside one atomic goal does not produce `package`. Use `blocked` only when an inaccessible objective or invalid required input prevents any safe actionable classification; state that fact and the observed failure.
+
+`inline` proceeds under Router Inline Rules without Orch or durable EngiFoundry records. `direct` reads Orch to create one minimal PAK and Job before controlling-Agent action; `package` reads Orch to create the complete planned contracts. Classification itself writes nothing.
