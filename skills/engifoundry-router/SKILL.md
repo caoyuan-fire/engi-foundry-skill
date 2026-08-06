@@ -9,7 +9,9 @@ description: Declare EngiFoundry Node Skill contracts, their project-state signa
 
 When `./engifoundry.config.json` exists, this Router must be loaded before runtime contract selection on every user turn. It remains in session context, and the Agent may reread it whenever useful. After a stage operation completes, the Agent may reread this Router against current records before selecting more contracts.
 
-With a root configuration, read the configured Initialization record before applying runtime contracts. An Init interaction already active in the current conversation continues under the Init Lock. When initialization is `complete`, every new actionable engineering request uses the state signals below whether or not the user names EngiFoundry; Audit, not explicit invocation, selects `inline`, `direct`, or `package`.
+With a root configuration, read the configured Initialization record before applying runtime contracts. An Init interaction already active in the current conversation continues under the Init Lock. When initialization is `complete`, new actionable engineering work materially related to the current project uses the state signals below whether or not the user names EngiFoundry; Audit's Project Relevance boundary defines that applicability, and its classification rules select `inline`, `direct`, or `package`.
+
+The current working directory alone does not make a request current-project work. A request targeting another project or having no material relationship to this project remains ordinary work without current-project runtime contracts or PAK allocation, unless the user explicitly asks to manage it through this project's EngiFoundry runtime.
 
 When the root configuration is absent, Entry loads this Router only for an explicit request to use EngiFoundry for actionable engineering work. When a root configuration exists but initialization is not `complete`, an equivalent explicit request may also use the fallback below; a request to continue or complete initialization reads Init instead. In either incomplete case, a request that does not explicitly ask to use EngiFoundry proceeds normally and is not captured by the incomplete runtime.
 
@@ -47,7 +49,8 @@ For a machine-readable handback, require zero-noise output containing only the r
 | --- | --- |
 | Initialization is incomplete and the user asks to continue it, or preferences are being changed. | `engifoundry-init` |
 | Entry selects unconfigured fallback for an explicit actionable request. | Apply the persistence boundary; inline action or minimal PAK direct action followed by `engifoundry-verify`, never Audit or Package orchestration. |
-| A new actionable request is not already bound to a PAK. | `engifoundry-audit`; inline action ends without allocation, while direct or package reads `engifoundry-orch`. |
+| A new request is outside Audit's current-project relevance boundary and the user did not explicitly include it. | No EngiFoundry runtime contract; handle it as an ordinary request without current-project PAK allocation. |
+| A new relevant actionable request is not already bound to a PAK. | `engifoundry-audit`; inline action ends without allocation, while direct or package reads `engifoundry-orch`. |
 | A PAK declares `executionMode: direct` and its Job is incomplete. | Minimal PAK direct action under Group Rules. |
 | A direct Job has implementation output and current evidence but no successful verification. | `engifoundry-verify` for mandatory closure. |
 | Direct verification records `rework-required`. | Controlling-Agent bounded correction, then `engifoundry-verify` again. |

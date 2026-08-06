@@ -28,6 +28,20 @@ class AuditContractTests(unittest.TestCase):
         self.assertIn("Ordinary uncertainty, difficulty, duration, or failed attempts", content)
         self.assertIn("inaccessible objective or invalid required input", content)
 
+    def test_project_relevance_limits_the_classification_domain(self):
+        content = SKILL.read_text()
+        self.assertIn("## Project Relevance", content)
+        self.assertIn("applicability boundary for every classification", content)
+        self.assertIn("current working directory", content)
+        self.assertIn("do not establish relevance by themselves", content)
+        self.assertIn("targets another project or has no material relationship", content)
+        self.assertIn("outside this classification domain", content)
+        self.assertIn("all inapplicable", content)
+        self.assertIn("explicit user request", content)
+        self.assertIn("overrides this boundary", content)
+        self.assertIn("precedence over persistence value, execution topology, and configured preferences", content)
+        self.assertNotIn("return `bypass`", content.lower())
+
     def test_inline_is_selected_by_persistence_value_without_records(self):
         content = SKILL.read_text()
         self.assertIn("PAK has material persistence value", content)

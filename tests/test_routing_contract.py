@@ -110,7 +110,17 @@ class RoutingContractTests(unittest.TestCase):
         content = ROUTER.read_text()
         self.assertIn("initialization is `complete`", content)
         self.assertIn("whether or not the user names EngiFoundry", content)
-        self.assertIn("Audit, not explicit invocation", content)
+        self.assertIn("Audit's Project Relevance boundary", content)
+
+    def test_unrelated_work_does_not_pollute_the_current_project(self):
+        content = ROUTER.read_text()
+        self.assertIn("current working directory alone", content)
+        self.assertIn("targeting another project", content)
+        self.assertIn("no material relationship", content)
+        self.assertIn("without current-project runtime contracts or PAK allocation", content)
+        self.assertIn("unless the user explicitly asks", content)
+        self.assertIn("No EngiFoundry runtime contract", content)
+        self.assertIn("ordinary request without current-project PAK allocation", content)
 
     def test_incomplete_initialization_does_not_capture_normal_work(self):
         content = ROUTER.read_text()

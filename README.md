@@ -34,7 +34,7 @@ Init | Orch | Exec | Verify | Deliver
 Audit | Review | Docs
 ```
 
-- Entry checks only `./engifoundry.config.json`; configured projects route actionable engineering work automatically.
+- Entry checks only `./engifoundry.config.json`; configured projects automatically route actionable engineering work materially related to that project. The working directory alone does not make unrelated work part of the project.
 - Router declares the available contracts, typical contract combinations, and recorded state signals.
 - The Agent selects and reads the contracts needed to reach the user's requested endpoint.
 - Audit classifies new work as inline, direct, or packaged.

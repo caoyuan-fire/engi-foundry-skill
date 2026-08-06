@@ -13,6 +13,14 @@ The Agent applies these rules only to classify new work as `inline`, `direct`, `
 
 Keep only concise observed facts sufficient to support the classification. Do not introduce recommendations or proposed implementation.
 
+## Project Relevance
+
+Current-project relevance is the applicability boundary for every classification in this contract. A request is relevant when the user's intent materially concerns the current project, its contents, interfaces, engineering operations, or delivery, or continues work already bound to one of its PAKs or Jobs. The current working directory, an available EngiFoundry configuration, use of engineering tools, and task complexity, risk, or duration do not establish relevance by themselves.
+
+A request that targets another project or has no material relationship to the current project is outside this classification domain. `inline`, `direct`, `package`, and `blocked` are all inapplicable, and no current-project PAK or other EngiFoundry record is justified. An explicit user request to manage that work through the current project's EngiFoundry runtime overrides this boundary.
+
+Project relevance has precedence over persistence value, execution topology, and configured preferences. Router treats out-of-domain work as an ordinary request rather than as an Audit classification or runtime state.
+
 ## Decision
 
 Prefer the lightest path that preserves sufficient control. First decide whether a PAK has material persistence value, then whether heavyweight orchestration has material execution value. Risk strengthens safeguards and evidence on the selected path; it changes topology only when those controls require an independent responsibility, acceptance, delegation, or handoff boundary.
