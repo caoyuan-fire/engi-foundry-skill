@@ -1,6 +1,6 @@
 {
   "name": "engifoundry-bundle",
-  "version": "0.4.11",
+  "version": "0.5.0",
   "description": "Structured engineering workflow for planning, execution governance, durable artifacts, review, verification, and handoff.",
   "author": {
     "name": "EngiFoundry",
@@ -19,6 +19,7 @@
   ],
   "skills": "./skills/",
   "hooks": "./hooks/hooks.json",
+  "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "EngiFoundry Bundle",
     "shortDescription": "Structured engineering delivery workflow",

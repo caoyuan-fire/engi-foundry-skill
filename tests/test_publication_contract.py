@@ -7,6 +7,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "engifoundry.manifest.json"
 ENTRY_UI = ROOT / "skills" / "engifoundry" / "agents" / "openai.yaml"
+NATIVE_MCP = ROOT / ".mcp.json"
+PORTABLE_MCP = ROOT / "mcp.json"
+RELEASE_VERSION = "0.5.0"
+MCP_URL = "https://foundryx.site/mcp"
 
 
 class PublicationContractTests(unittest.TestCase):
@@ -24,7 +28,7 @@ class PublicationContractTests(unittest.TestCase):
         for path in paths:
             self.assertTrue((ROOT / path / "SKILL.md").is_file(), path)
         serialized = json.dumps(value)
-        self.assertEqual(value["version"], "0.4.11")
+        self.assertEqual(value["version"], RELEASE_VERSION)
         for stale in ("engifoundry-gate", "resolve_module", "check_version", "contract-operating-model"):
             self.assertNotIn(stale, serialized)
 
@@ -35,7 +39,47 @@ class PublicationContractTests(unittest.TestCase):
             self.assertTrue(manifest.is_file(), relative)
             plugin = json.loads(manifest.read_text())
             self.assertEqual(plugin["skills"], "./skills/")
-            self.assertEqual(plugin["version"], "0.4.11")
+            self.assertEqual(plugin["version"], RELEASE_VERSION)
+
+    def test_plugin_bundle_registers_foundryx_mcp_for_supported_host_formats(self):
+        native = json.loads(NATIVE_MCP.read_text())
+        portable = json.loads(PORTABLE_MCP.read_text())
+        self.assertEqual(
+            native,
+            {
+                "mcpServers": {
+                    "foundryx": {"type": "http", "url": MCP_URL},
+                }
+            },
+        )
+        self.assertEqual(
+            portable,
+            {
+                "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+                "mcpServers": {
+                    "foundryx": {"type": "streamable-http", "url": MCP_URL},
+                },
+            },
+        )
+
+        for relative in (".codex-plugin/plugin.json", ".claude-plugin/plugin.json"):
+            plugin = json.loads((ROOT / relative).read_text())
+            self.assertEqual(plugin["mcpServers"], "./.mcp.json", relative)
+
+        kimi = json.loads((ROOT / ".kimi-plugin/plugin.json").read_text())
+        self.assertEqual(kimi["mcpServers"]["foundryx"], {"url": MCP_URL})
+
+        runtime = json.loads(MANIFEST.read_text())
+        self.assertEqual(
+            runtime["extensionCatalog"],
+            {
+                "mcpServer": "foundryx",
+                "mcpUrl": MCP_URL,
+                "nativeConfig": ".mcp.json",
+                "portableConfig": "mcp.json",
+                "fallback": "https-get",
+            },
+        )
 
     def test_readmes_do_not_publish_legacy_runtime(self):
         for relative in ("README.md", "zh/README.md", "examples/README.md"):
@@ -61,6 +105,9 @@ class PublicationContractTests(unittest.TestCase):
                 content,
             )
             self.assertIn("### Skills-Only", content)
+            self.assertIn(MCP_URL, content)
+            self.assertIn(".mcp.json", content)
+            self.assertIn("mcp.json", content)
         self.assertIn("complete `skills/`", english)
         self.assertIn("完整的 `skills/`", chinese)
 

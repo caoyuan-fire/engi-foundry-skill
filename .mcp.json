@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "foundryx": {
+      "type": "http",
+      "url": "https://foundryx.site/mcp"
+    }
+  }
+}

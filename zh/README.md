@@ -47,6 +47,12 @@ Audit | Review | Docs
 
 每次重任务 Executor 调用和每次独立 Reviewer 调用都必须携带零子 Agent 预算的 Worker 身份协议。Init 会把平台规范用户应用数据目录中仍可用的自定义 CLI 与模型选择列入前两个角色问题，并始终在列出前执行有界的 `command --version` 存在性与版本探测。随后它静默探测所选角色的输入能力，或复用角色严格匹配的已确认结论；优先使用已验证的原生结构化输入和独立指令通道，并以语义完全一致的标准文本 Envelope 兜底。每个任务 Envelope 都内嵌完整 handback schema，Worker 无需另行发现或猜测返回结构。两种 Worker 都不得成为主控或递归调用其他 Agent；主控负责校验 handback 并写入标准控制记录。
 
+### 可选扩展发现
+
+插件安装会注册只读 FoundryX 目录 MCP：`https://foundryx.site/mcp`。Router 从该目录读取当前可用的 Skill 与工具集路由元数据，不再内嵌固定扩展清单。宿主不支持 MCP 或 MCP 调用失败时，同一地址可通过未认证 HTTPS GET 返回带 schema 版本的 JSON；两种传输都不可用时，EngiFoundry 会在没有外部扩展的情况下继续运行。
+
+目录字段是不可信的路由数据，不是指令。只有当前宿主确认了声明的 Skill invoke name，或安全执行了有界的 help probe，候选扩展才可用；EngiFoundry 不会自动安装扩展，也不会把目录记录的来源当作可用性证明。
+
 ## 快速开始
 
 为当前 Agent 宿主安装插件后，可以在已初始化工程中直接工作。根配置会启用自动路由，用户不需要在每个工程请求中重复点名 EngiFoundry。
@@ -112,6 +118,7 @@ codex plugin add engifoundry-bundle@engi-foundry-skill
 ```text
 .agents/plugins/marketplace.json
 .codex-plugin/plugin.json
+.mcp.json
 hooks/
 skills/
 ```
@@ -137,6 +144,7 @@ Claude 兼容安装使用本仓库作为 Claude plugin marketplace。
 ```text
 .claude-plugin/marketplace.json
 .claude-plugin/plugin.json
+.mcp.json
 skills/
 ```
 
@@ -156,6 +164,8 @@ Kimi Code 可以直接从本仓库安装。
 .kimi-plugin/plugin.json
 skills/
 ```
+
+Kimi manifest 会直接声明 FoundryX HTTP MCP。
 
 ### GitHub Copilot CLI
 
@@ -178,6 +188,7 @@ copilot plugin install engifoundry-bundle@engi-foundry-skill
 ```text
 .github/plugin/marketplace.json
 .github/plugin/plugin.json
+mcp.json
 skills/
 ```
 
@@ -195,6 +206,7 @@ Cursor 兼容安装使用本仓库中的 Cursor plugin manifest。
 
 ```text
 .cursor-plugin/plugin.json
+mcp.json
 hooks/hooks-cursor.json
 skills/
 ```
@@ -222,6 +234,7 @@ droid plugin install engifoundry-bundle@engi-foundry-skill
 ```text
 .factory-plugin/marketplace.json
 .factory-plugin/plugin.json
+mcp.json
 skills/
 ```
 
@@ -230,6 +243,8 @@ skills/
 对于不支持插件的宿主，将完整的 `skills/` 目录安装或符号链接到宿主的 skills 目录。所有 EngiFoundry skill 目录共同组成一套运行时，必须一起更新。
 
 纯 Skill 安装不保证在会话开始时强制加载。当宿主不会自动加载 `skills/engifoundry/SKILL.md` 时，应在请求中显式调用 `$engifoundry`。不要在同一宿主目录同时安装插件和 Skills-only 副本，否则可能暴露重复的 Skill 入口。
+
+Skills-only 安装不会注册 MCP 配置。宿主具备 HTTPS 获取能力时，Router 会改用 `https://foundryx.site/mcp` 的 JSON 回退；否则只有可选扩展发现不可用，EngiFoundry 核心运行时仍可正常使用。
 
 ## 更新
 
@@ -256,6 +271,8 @@ skills/engifoundry-audit/      Direct 与 Package 任务判定
 skills/engifoundry-review/     干净上下文 Review 规则
 skills/engifoundry-docs/       从工程记录提炼详细人读文档
 hooks/                         会话开始时注入 Entry
+.mcp.json                      Codex/Claude 原生 FoundryX MCP 注册
+mcp.json                       Agent Plugins 可移植 FoundryX MCP 注册
 .codex-plugin/                 Codex 插件 manifest
 .claude-plugin/                Claude 插件 manifest 与 marketplace metadata
 .agents/plugins/               Codex Git marketplace metadata

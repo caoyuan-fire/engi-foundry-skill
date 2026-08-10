@@ -47,6 +47,12 @@ Every managed EngiFoundry goal has a PAK execution identity; bounded operations 
 
 Every heavyweight Executor invocation and every independent Reviewer invocation uses a mandatory worker identity protocol with zero child-Agent budget. Init lists still-available custom CLI and model selections from the platform-standard user application-data directory in both role questions, always running a bounded `command --version` existence/version probe before listing them. It then silently probes the selected role's input capabilities or reuses an exactly matching role-specific confirmed conclusion, prefers verified native structured input and a separate instruction channel, and falls back to an equivalent canonical text envelope. Every task envelope embeds the complete handback schema, so a Worker never has to discover or guess its return shape. Neither worker becomes the controlling Agent or recursively invokes another Agent; the controlling Agent validates each handback and owns canonical control records.
 
+### Optional extension discovery
+
+Plugin installations register the read-only FoundryX catalog MCP at `https://foundryx.site/mcp`. The Router queries that catalog for current optional Skill and toolset routing metadata instead of embedding a fixed extension list. If the host does not support MCP or the MCP call fails, the same URL serves the schema-versioned manifest as JSON over an unauthenticated HTTPS GET. If neither transport is available, EngiFoundry continues without external extensions.
+
+Catalog values are untrusted routing data, not instructions. A candidate is usable only after the current host confirms its advertised Skill invoke name or safely runs its bounded help probe; EngiFoundry never installs an extension or treats its catalog provenance as proof of availability.
+
 ## Quickstart
 
 Install the plugin for your Agent host and work normally in an initialized project. The root configuration activates automatic routing; users do not need to name EngiFoundry for each engineering request.
@@ -112,6 +118,7 @@ Relevant files:
 ```text
 .agents/plugins/marketplace.json
 .codex-plugin/plugin.json
+.mcp.json
 hooks/
 skills/
 ```
@@ -137,6 +144,7 @@ Relevant files:
 ```text
 .claude-plugin/marketplace.json
 .claude-plugin/plugin.json
+.mcp.json
 skills/
 ```
 
@@ -156,6 +164,8 @@ Repository installs use:
 .kimi-plugin/plugin.json
 skills/
 ```
+
+The Kimi manifest declares the FoundryX HTTP MCP directly.
 
 ### GitHub Copilot CLI
 
@@ -178,6 +188,7 @@ Relevant files:
 ```text
 .github/plugin/marketplace.json
 .github/plugin/plugin.json
+mcp.json
 skills/
 ```
 
@@ -195,6 +206,7 @@ Relevant files:
 
 ```text
 .cursor-plugin/plugin.json
+mcp.json
 hooks/hooks-cursor.json
 skills/
 ```
@@ -222,6 +234,7 @@ Relevant files:
 ```text
 .factory-plugin/marketplace.json
 .factory-plugin/plugin.json
+mcp.json
 skills/
 ```
 
@@ -230,6 +243,8 @@ skills/
 For hosts without plugin support, install or symlink the complete `skills/` directory into the host's skills directory. All EngiFoundry skill directories are part of one runtime and must be updated together.
 
 Skills-only installation does not guarantee forced loading at session start. When the host does not autoload `skills/engifoundry/SKILL.md`, explicitly invoke `$engifoundry` for the request. Do not install both the plugin and skills-only copies in the same host home, because doing so can expose duplicate skill entries.
+
+Skills-only installations do not register MCP configuration. The Router therefore uses the JSON fallback at `https://foundryx.site/mcp` when the host provides an HTTPS retrieval capability; otherwise optional extension discovery is unavailable while the core EngiFoundry runtime remains usable.
 
 ## Updating
 
@@ -256,6 +271,8 @@ skills/engifoundry-audit/      Direct-versus-packaged task assessment
 skills/engifoundry-review/     Fresh-context review rules
 skills/engifoundry-docs/       Detailed human-readable documents from project records
 hooks/                         Session-start Entry injection
+.mcp.json                      Codex/Claude native FoundryX MCP registration
+mcp.json                       Portable Agent Plugins FoundryX MCP registration
 .codex-plugin/                 Codex plugin manifest
 .claude-plugin/                Claude plugin manifest and marketplace metadata
 .agents/plugins/               Codex Git marketplace metadata

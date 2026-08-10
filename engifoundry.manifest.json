@@ -2,7 +2,7 @@
   "name": "engifoundry",
   "pluginName": "engifoundry-bundle",
   "displayName": "EngiFoundry",
-  "version": "0.4.11",
+  "version": "0.5.0",
   "status": "runtime-v3-draft",
   "skillRoot": "skills",
   "entrySkill": "skills/engifoundry",
@@ -26,6 +26,13 @@
     "githubCopilot": ".github/plugin/plugin.json",
     "cursor": ".cursor-plugin/plugin.json",
     "factoryDroid": ".factory-plugin/plugin.json"
+  },
+  "extensionCatalog": {
+    "mcpServer": "foundryx",
+    "mcpUrl": "https://foundryx.site/mcp",
+    "nativeConfig": ".mcp.json",
+    "portableConfig": "mcp.json",
+    "fallback": "https-get"
   },
   "installModes": {
     "plugin": {
