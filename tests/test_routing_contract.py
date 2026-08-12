@@ -25,6 +25,9 @@ class RoutingContractTests(unittest.TestCase):
         content = ROUTER.read_text()
         self.assertIn("## Executor Worker Mode", content)
         self.assertIn("engifoundry.executor-task/v1", content)
+        self.assertIn("terminal routing fact", content)
+        self.assertIn("skip Executor selection and invocation", content)
+        self.assertIn("verify any configured pinned model against the active model", content)
         self.assertIn("childAgentBudget: 0", content)
         self.assertIn("controlling-Agent behavior are forbidden", content)
 

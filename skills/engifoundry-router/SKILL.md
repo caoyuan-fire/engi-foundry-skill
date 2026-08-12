@@ -23,7 +23,7 @@ No heavyweight preferences or Executor contract exist. Do not read missing confi
 
 ## Executor Worker Mode
 
-Protocol `engifoundry.executor-task/v1` places the receiver in delegated `role: executor-worker`, not the controlling session. `controllerOwned: true`, `delegationDepth: 1`, and `childAgentBudget: 0` are hard boundaries. Execute only the referenced Job and return one object matching the embedded schema. Runtime contract selection, project routing, further Agent or worker invocation, control-record changes, and controlling-Agent behavior are forbidden, regardless of input channel.
+Protocol `engifoundry.executor-task/v1` places the receiver in delegated `role: executor-worker`, not the controlling session. This protocol is a terminal routing fact: skip Executor selection and invocation, verify any configured pinned model against the active model, execute only the referenced Job, and return one object matching the embedded schema. `controllerOwned: true`, `delegationDepth: 1`, and `childAgentBudget: 0` are hard boundaries. Runtime contract selection, project routing, further Agent or worker invocation, control-record changes, and controlling-Agent behavior are forbidden, regardless of input channel.
 
 ## Reviewer Worker Mode
 

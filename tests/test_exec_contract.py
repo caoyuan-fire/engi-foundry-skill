@@ -10,6 +10,28 @@ TASK_TEMPLATE = ROOT / "skills" / "engifoundry-exec" / "references" / "executor-
 
 
 class ExecContractTests(unittest.TestCase):
+    def test_execution_selection_is_model_driven_and_non_recursive(self):
+        content = SKILL.read_text()
+        for value in (
+            "## Execution Selection",
+            "already the Executor Worker",
+            "skips Executor selection and invocation",
+            "Compare only the active model with the configured Executor model",
+            "CLI identity and `executorId` do not decide execution ownership",
+            "same canonical model as the active model",
+            "directly executes eligible Jobs in the current session",
+            "without invoking an Executor Worker",
+            "When the pinned models differ, invoke the configured Executor",
+            "A `cli-default` selection makes no model identity promise",
+            "executor-model-mismatch",
+        ):
+            self.assertIn(value, content)
+
+        self.assertLess(
+            content.index("already the Executor Worker"),
+            content.index("The controlling Agent reads `./engifoundry.config.json`"),
+        )
+
     def test_executor_is_heavyweight_package_only(self):
         content = SKILL.read_text()
         self.assertIn("heavyweight `package` PAK", content)
@@ -110,6 +132,8 @@ class ExecContractTests(unittest.TestCase):
         self.assertIn("verified invocation", content)
         self.assertIn("Run bounded work from the project root", content)
         self.assertIn("running or quiet process is not unavailable", content)
+        self.assertIn("when external invocation is required", content)
+        self.assertIn("same-model path never reaches this Gate", content)
 
     def test_executor_protocol_locks_worker_identity_and_zero_delegation(self):
         skill = SKILL.read_text()
@@ -182,7 +206,7 @@ class ExecContractTests(unittest.TestCase):
         self.assertIn("complete Executor and Workflow config files", content)
         self.assertIn("read that complete schema", content)
         self.assertIn("Do not extract only `executor`", content)
-        self.assertIn("Use only the single configured `executor`", content)
+        self.assertIn("When external invocation is required, use only the single configured `executor`", content)
         self.assertIn("Evaluate `gate.executorUnavailable`", content)
         self.assertIn("ask whether the current controlling session may take over", content)
         self.assertIn("execution failure", content)
