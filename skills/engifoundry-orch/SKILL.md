@@ -37,8 +37,8 @@ Before allocation, confirm the classification facts identify independent outcome
 3. Write human narrative in Markdown and machine control in JSON using the reference contract.
 4. Keep `planning.status: draft` while content is incomplete.
 5. Before Review, simulate the Job sequence against its dependencies, outputs, shared areas, interfaces, versions, compatibility duties, and acceptance evidence. Set `reviewRequired` true only where scope or impact gives independent Review concrete value; keep it false for bounded work sufficiently controlled by required evidence. Record these facts in existing narrative and contract fields rather than inventing implementation detail.
-6. When the PAK and every Job are internally consistent, record `planning.status: pending-review`. A fresh Reviewer Worker reads `engifoundry-review`, examines the complete planning subject including dependency simulation and each Review decision, and returns its identity-locked handback. The controlling Agent validates it and records the conclusion.
-7. Planning is `ready` only while a current clean-context Review pass exists and no newer blocking fact invalidates the contract.
+6. When the PAK and every Job are internally consistent, record `planning.status: pending-review`. The configured Reviewer Worker reads `engifoundry-review`, examines the complete planning subject including dependency simulation and each Review decision, and returns its identity-locked handback. The first Review establishes the clean PAK Review chain; later Planning, Job, and rework Reviews default to the same Reviewer session unless the Review contract requires a reset. The controlling Agent validates the handback and records the conclusion.
+7. Planning is `ready` only while a current valid PAK-chain Review pass exists and no newer blocking fact invalidates the contract.
 8. Planning is `rework-required` only for an unresolved blocking Review finding whose facts can still be reconciled with the user's authorized goal, design, scope, and authority through permitted planning work. Continue correction or investigation until the contract passes or objective evidence establishes `blocked`; non-blocking findings do not delay readiness.
 9. Planning is `blocked` while an objective fact prevents a usable Review conclusion or safe planning requires a user decision that changes the authorized goal, design, scope, or authority.
 
@@ -46,7 +46,7 @@ Before allocation, confirm the classification facts identify independent outcome
 
 ## Blocked Contract Revision
 
-When Exec or Planning Review proves that safe continuation requires a contract, design, scope, or authority change, preserve the blocker evidence and prepare the complete minimum revision proposal without changing the current contracts. Pause for the user's decision. After authorization, revise only the affected contracts, obtain a fresh Planning Review, and resume Exec from the resulting recorded facts.
+When Exec or Planning Review proves that safe continuation requires a contract, design, scope, or authority change, preserve the blocker evidence and prepare the complete minimum revision proposal without changing the current contracts. Pause for the user's decision. After authorization, revise only the affected contracts, reset to a new clean PAK Review chain when the change is material under the Review contract, obtain Planning Review, and resume Exec from the resulting recorded facts.
 
 ## Verification Extension
 

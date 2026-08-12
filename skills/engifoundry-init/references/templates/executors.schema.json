@@ -24,7 +24,7 @@
     },
     "reviewer": {
       "$ref": "#/$defs/cliSelection",
-      "description": "The configured Reviewer mechanism for required Package Review and optional direct Review selected by the controlling Agent. It is still eligible only when it starts in a genuinely fresh context, can inspect the complete subject and evidence, and did not produce the reviewed work."
+      "description": "The configured Reviewer mechanism for required Package Review and optional direct Review selected by the controlling Agent. A Package PAK's first Review starts one genuinely fresh Reviewer chain; later Planning, Job, and rework Reviews continue that session unless the Review contract requires a clean reset. Direct Review is one clean bounded invocation. The Reviewer remains eligible only while it can inspect the complete subject and evidence and did not produce or repair the reviewed work."
     },
     "gate": {
       "type": "object",

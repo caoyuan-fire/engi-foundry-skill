@@ -1,17 +1,23 @@
 ---
 name: engifoundry-review
-description: Review EngiFoundry planning, Job work, code, documents, research, or other durable outputs in clean context and record pass, rework-required, or factual blocked conclusions.
+description: Review EngiFoundry planning, Job work, code, documents, research, or other durable outputs through an independent PAK-scoped Reviewer chain and record pass, rework-required, or factual blocked conclusions.
 ---
 
 # EngiFoundry Review
 
-## Reviewer Selection
+## Reviewer Selection And PAK Review Chain
 
 This section applies only to the controlling Agent arranging Review. A session that received `engifoundry.reviewer-task/v1` is already the Reviewer Worker; it skips selection and must not invoke or select another Reviewer.
 
 Read the complete project-owned Executor configuration and the complete schema referenced by its `schemaRef`. Use the configured `reviewer`; never replace it with a host-native subagent or another available CLI merely because that mechanism has lower overhead.
 
-The Agent arranging Review must invoke that Reviewer in a genuinely fresh context through its verified CLI usage. It is eligible only when it can inspect the complete primary subject and evidence, perform every required check with verified available tools, start without implementation discussion or an intended conclusion, and did not perform the reviewed work. The same model as the producer is acceptable when context is genuinely fresh.
+For a `package` PAK, the first Planning, Job, or rework Review establishes one PAK Review chain by invoking the configured Reviewer in a genuinely fresh context through its verified CLI usage. Later Reviews for the same PAK default to continuing the same Reviewer session, across Planning, different Jobs, and rework. This continuity lets the Reviewer retain its prior findings and observe whether corrections converge; it does not authorize implementation or controlling work.
+
+The chain is eligible only while the Reviewer can inspect the complete primary subject and evidence, perform every required check with verified available tools, did not perform or repair the reviewed work, and has not been contaminated by implementation discussion or an intended conclusion. The same model as the producer is acceptable because independence comes from the clean chain boundary and separation from implementation, not a different model.
+
+Start a new genuinely fresh Reviewer context when the PAK's authorized contract, design, scope, acceptance boundary, or authority changes materially; the Reviewer performed or repaired implementation; continuation is unavailable or cannot be trusted; or the user explicitly requests an independent opinion. The new context receives the prior immutable Review records for that PAK as evidence so it can recover the finding history without receiving implementation discussion. A continuation or session handle is transient host state: never write it to project records, task envelopes, or handbacks.
+
+When direct Review is arranged, use one genuinely fresh Reviewer context for that bounded Review. Direct work does not establish a reusable Package PAK Review chain.
 
 Read the configured Reviewer's recorded input capabilities and construct protocol `engifoundry.reviewer-task/v1` exactly as defined in the reference contract. Its `handback` member always embeds the complete handback schema; a format-only reference is invalid because the Worker must not discover that schema elsewhere. Prefer verified native structured input and a separate system/instruction role channel when recorded; otherwise use the canonical plain-text wrapper. The identity fields, handback schema, and zero-delegation rules are identical in both forms and are never optional. A legacy Reviewer configuration without capability facts uses the text wrapper.
 
@@ -23,7 +29,7 @@ Validate normalized identity before accepting a conclusion. A wrong role, `deleg
 
 Objective unavailability before a conclusion makes Review unavailable; record the factual blocker and do not silently substitute another Reviewer. `pass` and `rework-required` are conclusions, not selection failures; never repeat Review to seek a preferred result. A new Review requires a changed subject, an invalid prior attempt, or an explicit multiple-Review requirement.
 
-When no eligible fresh-context mechanism is actually available after inspecting host capabilities, Review is unavailable. Record that objective fact in the subject state; do not fabricate a Review attempt or reuse the producing context.
+When no eligible clean chain establishment or trustworthy continuation mechanism is actually available after inspecting host capabilities, first attempt the permitted clean-context fallback with prior PAK Review records. If that is also unavailable, Review is unavailable. Record that objective fact in the subject state; do not fabricate a Review attempt or reuse the producing context.
 
 The controlling Agent reads `./engifoundry.config.json`, the project-owned workspace guide, [contracts.md](references/contracts.md), and [reviewer-task.template.json](references/reviewer-task.template.json) in full. The Reviewer Worker uses the complete schema already embedded in its task and does not read the task template. Review the complete subject, applicable requirements, and evidence; do not rely on handback summaries when primary evidence is available.
 
@@ -60,13 +66,13 @@ A blocking missing output, failed required check, implementation defect, or insu
 
 The first Review establishes the blocking finding set. After correction, inspect the complete current subject for regression, but add a new blocking finding only when it was introduced by the correction or new evidence of a blocking contract breach became available. Other newly noticed issues are non-blocking.
 
-Continue correction, investigation, and clean-context Review while observed reality can still be reconciled with the current contract through permitted work. Follow a stable, evidenced correction path immediately when one exists; keep investigating or debugging when one is not yet known. Conclude `pass` as soon as the blocking threshold is clear; no Review count or identifier limits correction. Non-blocking refinements may still be pursued within the current execution, but they never justify `rework-required` or another Review on their own. Each new Review requires an actual relevant change and fresh evidence. When the relevant subject has not changed, continue implementation or debugging rather than issuing another Review. Conclude `blocked` only from objective evidence that the contract cannot be reconciled or a contract-required input is unavailable.
+Continue correction, investigation, and Review in the same PAK Review chain while observed reality can still be reconciled with the current contract through permitted work. Follow a stable, evidenced correction path immediately when one exists; keep investigating or debugging when one is not yet known. Conclude `pass` as soon as the blocking threshold is clear; no Review count or identifier limits correction. Non-blocking refinements may still be pursued within the current execution, but they never justify `rework-required` or another Review on their own. Each new Review requires an actual relevant change and fresh evidence. When the relevant subject has not changed, continue implementation or debugging rather than issuing another Review. Conclude `blocked` only from objective evidence that the contract cannot be reconciled or a contract-required input is unavailable.
 
 ## Record And State
 
 For every valid actual Review attempt, the controlling Agent writes one new immutable Review record from the validated handback and updates the subject's `reviewRef` when it has one. Never overwrite an earlier attempt. Raw Reviewer output is transient and is never the canonical record.
 
-- Planning `ready` means the current planning subject has a clean-context pass and no newer invalidating fact. `rework-required` means a correctable current finding remains. `blocked` means Review is factually unavailable or safe planning requires a user-authorized contract decision.
+- Planning `ready` means the current planning subject has a valid PAK-chain pass and no newer invalidating fact. `rework-required` means a correctable current finding remains. `blocked` means Review is factually unavailable or safe planning requires a user-authorized contract decision.
 - Job `pending-review` with a pass `reviewRef` means Review is complete but Exec completion or approval facts are not yet recorded. `rework-required` and `blocked` carry the matching current Review evidence.
 - Other durable outputs use the immutable Review record without an invented control state.
 

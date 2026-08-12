@@ -101,11 +101,13 @@ class ExecContractTests(unittest.TestCase):
         self.assertIn("minimum affected work", skill)
         self.assertIn("no separate reopen state", contract)
 
-    def test_review_is_dynamic_but_clean_context_stays_required(self):
+    def test_review_is_dynamic_and_uses_pak_chain_continuity(self):
         skill = SKILL.read_text()
         contract = CONTRACT.read_text()
         self.assertIn("`reviewRequired`", skill)
-        self.assertIn("genuinely fresh Reviewer", skill)
+        self.assertIn("current PAK Review chain", skill)
+        self.assertIn("first PAK Review or a contract-defined reset starts clean", skill)
+        self.assertIn("Planning, Job, and rework Reviews continue the same Reviewer session", skill)
         self.assertIn('"reviewRequired": true', contract)
         self.assertIn("A Job with `reviewRequired: false`", contract)
 

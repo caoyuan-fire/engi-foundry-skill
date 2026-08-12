@@ -108,7 +108,7 @@ Planning status meanings:
 | Status | Current fact |
 | --- | --- |
 | `draft` | Planning content is incomplete and not executable. |
-| `pending-review` | Complete planning exists without a current clean-context conclusion. |
+| `pending-review` | Complete planning exists without a current valid PAK-chain conclusion. |
 | `ready` | Job contracts and dependency obligations are consistent and current Planning Review passed. |
 | `rework-required` | A current blocking planning finding is correctable without changing the user's authorized goal, design, scope, or authority. |
 | `blocked` | An objective fact prevents usable planning or safe planning requires a user-authorized goal, design, scope, or authority change. |
@@ -148,7 +148,7 @@ Job type is `delegable`, `primary-control-only`, `review-only`, or `blocked`. `r
 
 ## Review Facts
 
-Planning Review simulates the complete Job sequence, interfaces, compatibility duties, shared areas, and evidence coverage. A Reviewer Worker returns `pass`, correctable `rework-required`, or factual `blocked` in a validated clean-context handback; the controlling Agent writes the canonical Review record. Only evidenced contract violations affect planning or Job completion; non-blocking findings remain evidence for Verify. Review count and identifiers never determine continuation.
+Planning Review simulates the complete Job sequence, interfaces, compatibility duties, shared areas, and evidence coverage. A Reviewer Worker returns `pass`, correctable `rework-required`, or factual `blocked` in a validated handback from the PAK Review chain; the controlling Agent writes the canonical Review record. The chain starts clean for the PAK and normally continues across Planning, Job, and rework Review. Only evidenced contract violations affect planning or Job completion; non-blocking findings remain evidence for Verify. Review count and identifiers never determine continuation.
 
 ## Verification Extension
 

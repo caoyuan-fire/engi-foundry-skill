@@ -2,7 +2,7 @@
 
 EngiFoundry is a platform-neutral set of Agent Skills for structured engineering work.
 
-It helps coding agents move from one-shot answers to controlled delivery: select the lightest suitable engineering path, preserve durable project facts, verify claims, and review important outputs from clean context.
+It helps coding agents move from one-shot answers to controlled delivery: select the lightest suitable engineering path, preserve durable project facts, verify claims, and review important outputs through an independent Reviewer chain.
 
 > Optimize for first-pass delivery, not cheapest generation.
 
@@ -38,14 +38,14 @@ Audit | Review | Docs
 - Router declares the available contracts, typical contract combinations, and recorded state signals.
 - The Agent selects and reads the contracts needed to reach the user's requested endpoint.
 - Audit classifies new work as inline, direct, or packaged.
-- Review is a reusable rule set; direct Review is optional, Package Jobs use it when their contract requires it, and every actual Review runs in a fresh Reviewer Agent context.
+- Review is a reusable rule set; direct Review is optional, Package Jobs use it when their contract requires it, and each Package PAK uses one Reviewer chain whose first Review is clean and whose later Planning, Job, and rework Reviews normally continue the same session.
 - Verify is mandatory for both PAK modes. Direct Verify is final requirement acceptance; Package Verify supplies evidence for Deliver.
 - Docs produces detailed human-readable documents only when explicitly requested.
 - States describe current project facts; they are not workflow events.
 
 Every managed EngiFoundry goal has a PAK execution identity; bounded operations whose persistence would add no material value stay inline without records. Direct work records one minimal requirement Job for one overall acceptance boundary, even when it contains ordered repository, release, or publication steps. The controlling Agent implements it, may use Review, and must pass final Verify without entering Exec or Deliver. Fully planned heavyweight Package work is reserved for independent outcomes or responsibility boundaries that justify Orch, Exec, Verify, and Deliver overhead.
 
-For heavyweight execution, a controlling Agent whose active model matches the configured pinned Executor model performs the Job directly; otherwise it invokes the configured Executor. Every external Executor invocation and every independent Reviewer invocation uses a mandatory worker identity protocol with zero child-Agent budget. A receiving Worker treats that protocol as a terminal routing fact and never selects or invokes another worker. Init lists still-available custom CLI and model selections from the platform-standard user application-data directory in both role questions, always running a bounded `command --version` existence/version probe before listing them. It then silently probes the selected role's input capabilities or reuses an exactly matching role-specific confirmed conclusion, prefers verified native structured input and a separate instruction channel, and falls back to an equivalent canonical text envelope. Every task envelope embeds the complete handback schema, so a Worker never has to discover or guess its return shape. The controlling Agent validates external handbacks and owns canonical control records.
+For heavyweight execution, a controlling Agent whose active model matches the configured pinned Executor model performs the Job directly; otherwise it invokes the configured Executor. Every external Executor invocation and every Reviewer task uses a mandatory worker identity protocol with zero child-Agent budget. A receiving Worker treats that protocol as a terminal routing fact and never selects or invokes another worker. Reviewer session continuity is transient host state and is never written into project records; material contract changes, Reviewer participation in implementation, unreliable continuation, or an explicitly requested independent opinion reset the chain to a new clean context with prior immutable Review records as evidence. Init lists still-available custom CLI and model selections from the platform-standard user application-data directory in both role questions, always running a bounded `command --version` existence/version probe before listing them. It then silently probes the selected role's input capabilities or reuses an exactly matching role-specific confirmed conclusion, prefers verified native structured input and a separate instruction channel, and falls back to an equivalent canonical text envelope. Every task envelope embeds the complete handback schema, so a Worker never has to discover or guess its return shape. The controlling Agent validates external handbacks and owns canonical control records.
 
 ### Optional extension discovery
 

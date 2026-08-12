@@ -8,6 +8,10 @@ The canonical self-contained envelope is [reviewer-task.template.json](reviewer-
 
 The handback schema is self-contained invocation input, not a reference the Worker must discover. Every invocation includes it unchanged, even when the CLI cannot enforce output schemas. The returned `subject` must match the task's declared subject. The controlling Agent fills only project-relative subject and evidence references and passes no implementation discussion or intended conclusion. The Reviewer Worker reads the applicable Review contract, complete subject, requirements, and evidence, but never chooses new work, arranges another Review, invokes an Executor, Reviewer, subagent, or Agent CLI, repairs the subject, or changes project control state.
 
+For a Package PAK, the first invocation starts one clean PAK Review chain. Later Planning, Job, and rework invocations for that PAK continue the same Reviewer session by default. Session continuation uses host- or CLI-native transient state and does not change this envelope. Session handles, resume tokens, and transport metadata are never envelope fields and are never persisted. A direct Review is one clean bounded invocation and does not establish a reusable Package chain.
+
+Reset the chain to a new clean context only after a material authorized contract, design, scope, acceptance-boundary, or authority change; Reviewer participation in implementation or repair; unavailable or untrustworthy continuation; or an explicit request for an independent opinion. When a clean fallback or reset is required, include all applicable prior immutable Review records under the same PAK in `evidenceRefs`; do not copy implementation discussion or an intended conclusion into the task.
+
 Capability selection is deterministic:
 
 - `inputMode: structured-json` uses the recorded structured `usage` template and `{task}` payload.
@@ -60,6 +64,8 @@ Required identity invariants are `role: reviewer-worker`, `delegated: false`, an
 
 Allocate `REVIEW-*` monotonically within the subject directory. Every attempt is immutable, including correction and blocked attempts. Identifiers record order only; they never determine whether correction continues.
 
+The Review records beneath one Package PAK collectively preserve its Review chain history even though Planning and Job records remain in separate subject directories. Keep a finding's `findingId` stable when the same fact is followed across Planning, Job, or rework Reviews in that chain. A new clean fallback receives those prior records as evidence. The chain's live session identity remains transient and is never reconstructed from or written into the records.
+
 ## Record Shape
 
 A concluded Review contains:
@@ -92,6 +98,7 @@ A concluded Review contains:
 Rules:
 
 - Subject kind is `planning`, `job`, or `artifact`.
+- `context` is `clean` when the attempt establishes or resets the PAK Review chain, and `continued` when it resumes the same Reviewer session. Direct Review uses `clean`.
 - Finding kind is `subject` or `contract`.
 - `findingId` is stable across correction attempts for the same fact.
 - `blocking: true` requires `contractRefs` and evidence of a blocking condition defined by Review. A material-risk finding also identifies the recorded operating assumption and evidence that the risk is reachable within it, or evidence that the assumption is false.
@@ -106,7 +113,7 @@ A pass with a retained advisory therefore uses the same result:
 {
   "schemaVersion": 1,
   "reviewId": "REVIEW-002",
-  "context": "clean",
+  "context": "continued",
   "subject": {"kind": "job", "refs": ["JOB-001/job.config.json"]},
   "result": "pass",
   "evidenceRefs": ["test-results/unit.json"],
@@ -131,7 +138,7 @@ For `blocked`, omit `findings` and add one `blocker`. Record the objective fact 
 
 | Subject fact | Recorded state |
 | --- | --- |
-| Current planning has a clean-context pass and no newer blocking evidence. | `planning.status: ready` with the pass `planning.reviewRef`. |
+| Current planning has a valid PAK-chain pass and no newer blocking evidence. | `planning.status: ready` with the pass `planning.reviewRef`. |
 | Current planning has an unresolved blocking finding correctable within its authorized contract. | `planning.status: rework-required` with its Review reference. |
 | Safe planning requires a user-authorized contract, design, scope, or authority change. | `planning.status: blocked` with blocker evidence. |
 | Job output requires Review and awaits a conclusion. | Job `pending-review` without a current pass record. |
@@ -145,4 +152,4 @@ The subject state and `reviewRef` describe the same current blocking evidence be
 
 ## Forbidden Content
 
-Do not store prompts, reasoning, implementation discussion, intended conclusions, raw streams, routine progress, complete command output, or long logs.
+Do not store prompts, reasoning, implementation discussion, intended conclusions, session handles, resume tokens, raw streams, routine progress, complete command output, or long logs.

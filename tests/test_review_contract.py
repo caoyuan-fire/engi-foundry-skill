@@ -18,11 +18,47 @@ class ReviewContractTests(unittest.TestCase):
         self.assertIn("absence never blocks direct closure", content)
         self.assertIn("Verify remains mandatory", content)
 
-    def test_review_requires_clean_context(self):
+    def test_package_review_uses_one_clean_then_continued_pak_chain(self):
+        skill = SKILL.read_text()
+        contract = CONTRACT.read_text()
+        for value in (
+            "first Planning, Job, or rework Review establishes one PAK Review chain",
+            "genuinely fresh context",
+            "Later Reviews for the same PAK default to continuing the same Reviewer session",
+            "across Planning, different Jobs, and rework",
+            "did not perform or repair the reviewed work",
+            "same model as the producer is acceptable",
+        ):
+            self.assertIn(value, skill)
+        self.assertIn('`context` is `clean`', contract)
+        self.assertIn('`continued` when it resumes the same Reviewer session', contract)
+
+    def test_reviewer_chain_resets_only_for_independence_or_reliability(self):
+        skill = SKILL.read_text()
+        contract = CONTRACT.read_text()
+        for value in (
+            "authorized contract, design, scope, acceptance boundary, or authority changes materially",
+            "Reviewer performed or repaired implementation",
+            "continuation is unavailable or cannot be trusted",
+            "explicitly requests an independent opinion",
+            "prior immutable Review records for that PAK as evidence",
+        ):
+            self.assertIn(value, skill)
+        self.assertIn("include all applicable prior immutable Review records", contract)
+        self.assertIn("finding's `findingId` stable", contract)
+
+    def test_reviewer_session_identity_is_transient(self):
+        skill = SKILL.read_text()
+        contract = CONTRACT.read_text()
+        self.assertIn("session handle is transient host state", skill)
+        self.assertIn("never write it to project records, task envelopes, or handbacks", skill)
+        self.assertIn("Session handles, resume tokens, and transport metadata are never envelope fields", contract)
+        self.assertIn("session handles, resume tokens", contract)
+
+    def test_direct_review_uses_one_clean_bounded_context(self):
         content = SKILL.read_text()
-        self.assertIn("genuinely fresh context", content)
-        self.assertIn("did not perform the reviewed work", content)
-        self.assertIn("same model as the producer is acceptable", content)
+        self.assertIn("use one genuinely fresh Reviewer context", content)
+        self.assertIn("does not establish a reusable Package PAK Review chain", content)
 
     def test_reviewer_protocol_locks_worker_identity_and_zero_delegation(self):
         skill = SKILL.read_text()
@@ -96,7 +132,7 @@ class ReviewContractTests(unittest.TestCase):
 
     def test_reviewer_selection_uses_complete_project_config(self):
         content = SKILL.read_text()
-        self.assertIn("## Reviewer Selection", content)
+        self.assertIn("## Reviewer Selection And PAK Review Chain", content)
         self.assertIn("complete project-owned Executor configuration", content)
         self.assertIn("complete schema referenced by its `schemaRef`", content)
         self.assertIn("Use the configured `reviewer`", content)
