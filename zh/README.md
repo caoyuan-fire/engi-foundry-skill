@@ -45,7 +45,7 @@ Audit | Review | Docs
 
 每个受管理的 EngiFoundry 目标都有 PAK 执行标识；持久化没有实质价值的有界操作保持 inline，不创建记录。Direct 为一个整体验收边界记录一个极简需求 Job，即使其中包含有序的仓库、发布或制品操作，也仍由主控执行、按需 Review，并通过最终 Verify。只有独立成果或责任边界能够证明编排价值时，才使用包含 Orch、Exec、Verify、Deliver 的重型 Package。
 
-对于重量级执行，若主控 Agent 的当前模型与配置中显式固定的 Executor 模型一致，就由当前会话直接执行 Job；否则调用配置的 Executor。每次外部 Executor 调用和每个 Reviewer 任务都必须携带零子 Agent 预算的 Worker 身份协议。收到协议的 Worker 将其视为终态路由事实，不再选择或调用其他 Worker。Reviewer 会话承接信息只属于宿主瞬态状态，绝不写入工程记录；当契约发生实质变化、Reviewer 参与实现、承接不可用或不可信，或用户明确要求独立意见时，使用既有不可变 Review 记录作为证据并重建新的干净 Reviewer 链。Init 会把平台规范用户应用数据目录中仍可用的自定义 CLI 与模型选择列入前两个角色问题，并始终在列出前执行有界的 `command --version` 存在性与版本探测。随后它静默探测所选角色的输入能力，或复用角色严格匹配的已确认结论；优先使用已验证的原生结构化输入和独立指令通道，并以语义完全一致的标准文本 Envelope 兜底。每个任务 Envelope 都内嵌完整 handback schema，Worker 无需另行发现或猜测返回结构。主控负责校验外部 handback 并写入标准控制记录。
+对于重量级执行，若主控 Agent 的当前模型与配置中显式固定的 Executor 模型一致，就由当前会话直接执行 Job；否则通过已验证的 CLI 用法携带该模型调用配置的 Executor。每次外部 Executor 调用和每个 Reviewer 任务都必须携带零子 Agent 预算的 Worker 身份协议。收到协议的 Worker 将其视为终态路由事实，不再选择其他 Worker，也不推断自身模型身份；模型选择只由主控调用和可信传输元数据决定。Reviewer 会话承接信息只属于宿主瞬态状态，绝不写入工程记录；当契约发生实质变化、Reviewer 参与实现、承接不可用或不可信，或用户明确要求独立意见时，使用既有不可变 Review 记录作为证据并重建新的干净 Reviewer 链。Init 会把平台规范用户应用数据目录中仍可用的自定义 CLI 与模型选择列入前两个角色问题，并始终在列出前执行有界的 `command --version` 存在性与版本探测。随后它静默探测所选角色的输入能力，或复用角色严格匹配的已确认结论；优先使用已验证的原生结构化输入和独立指令通道，并以语义完全一致的标准文本 Envelope 兜底。每个任务 Envelope 都内嵌完整 handback schema，Worker 无需另行发现或猜测返回结构。主控负责校验外部 handback 并写入标准控制记录。
 
 ### 可选扩展发现
 

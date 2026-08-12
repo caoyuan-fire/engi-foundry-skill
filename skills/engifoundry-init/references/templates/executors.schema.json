@@ -33,7 +33,7 @@
       "properties": {
         "executorUnavailable": {
           "type": "object",
-          "description": "Facts that govern objective Executor unavailability. A missing command, failed authentication, unavailable pinned model, or inability to start the verified invocation activates this Gate. A completed invocation with failing tests or incorrect output is an execution failure, not unavailability.",
+          "description": "Facts that govern objective Executor unavailability. This Gate activates only when the command is missing, authentication fails, the verified invocation cannot start, the CLI explicitly rejects the configured model, or trusted transport metadata identifies a different canonical model. Never activate the Gate from the Worker's self-description or model inference. A completed invocation with failing tests or incorrect output is an execution failure, not unavailability.",
           "required": ["action", "fallbackTarget", "decisionScope"],
           "properties": {
             "action": {

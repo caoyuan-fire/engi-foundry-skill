@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "engifoundry-exec" / "SKILL.md"
 CONTRACT = ROOT / "skills" / "engifoundry-exec" / "references" / "contracts.md"
 TASK_TEMPLATE = ROOT / "skills" / "engifoundry-exec" / "references" / "executor-task.template.json"
+EXECUTOR_SCHEMA = ROOT / "skills" / "engifoundry-init" / "references" / "templates" / "executors.schema.json"
 
 
 class ExecContractTests(unittest.TestCase):
@@ -23,14 +24,33 @@ class ExecContractTests(unittest.TestCase):
             "without invoking an Executor Worker",
             "When the pinned models differ, invoke the configured Executor",
             "A `cli-default` selection makes no model identity promise",
-            "executor-model-mismatch",
+            "terminal routing fact",
+            "must not compare or infer its model identity",
+            "Natural-language model self-identification is not trusted evidence",
+            "trusted transport metadata",
         ):
             self.assertIn(value, content)
+
+        self.assertNotIn("A Worker receiving the task verifies a pinned model match", content)
+        self.assertNotIn("executor-model-mismatch", content)
 
         self.assertLess(
             content.index("already the Executor Worker"),
             content.index("The controlling Agent reads `./engifoundry.config.json`"),
         )
+
+    def test_only_controller_transport_evidence_can_reject_pinned_model(self):
+        skill = SKILL.read_text()
+        contract = CONTRACT.read_text()
+        schema = EXECUTOR_SCHEMA.read_text()
+        for value in (
+            "CLI explicitly rejects the configured model",
+            "trusted transport metadata identifies a different canonical model",
+            "Never activate the Gate from the Worker's self-description",
+        ):
+            self.assertIn(value, skill + schema)
+        self.assertIn("model selection is already settled by the controlling session", contract)
+        self.assertIn("does not report model mismatch from self-identification", contract)
 
     def test_executor_is_heavyweight_package_only(self):
         content = SKILL.read_text()
