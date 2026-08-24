@@ -167,6 +167,24 @@ skills/
 
 Kimi manifest 会直接声明 FoundryX HTTP MCP。
 
+### Antigravity
+
+将本仓库克隆到本地后，Antigravity 可以直接把仓库目录安装为插件：
+
+```bash
+agy plugin install /absolute/path/to/engi-foundry-skill
+```
+
+相关文件：
+
+```text
+plugin.json
+rules/AGENTS.md
+skills/
+```
+
+Antigravity 会发现插件中的 Skills，并通过插件规则加载 Entry。它当前文档化的远程 MCP 格式只支持 SSE，而 FoundryX 使用 streamable HTTP，因此本宿主不会发布不兼容的 `mcp_config.json`，而是使用 Router 已有的未认证 HTTPS 目录降级路径。
+
 ### GitHub Copilot CLI
 
 GitHub Copilot CLI 可以使用本仓库作为 plugin marketplace。

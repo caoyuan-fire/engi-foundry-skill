@@ -167,6 +167,24 @@ skills/
 
 The Kimi manifest declares the FoundryX HTTP MCP directly.
 
+### Antigravity
+
+Antigravity can install this repository as a plugin after it has been cloned locally:
+
+```bash
+agy plugin install /absolute/path/to/engi-foundry-skill
+```
+
+Relevant files:
+
+```text
+plugin.json
+rules/AGENTS.md
+skills/
+```
+
+Antigravity discovers the bundled Skills and loads the Entry through the plugin rule. Its current documented remote MCP format is SSE-only, while FoundryX uses streamable HTTP, so this host intentionally uses the Router's unauthenticated HTTPS catalog fallback instead of publishing an incompatible `mcp_config.json`.
+
 ### GitHub Copilot CLI
 
 GitHub Copilot CLI can use this repository as a plugin marketplace.

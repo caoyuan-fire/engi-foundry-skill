@@ -9,7 +9,7 @@ MANIFEST = ROOT / "engifoundry.manifest.json"
 ENTRY_UI = ROOT / "skills" / "engifoundry" / "agents" / "openai.yaml"
 NATIVE_MCP = ROOT / ".mcp.json"
 PORTABLE_MCP = ROOT / "mcp.json"
-RELEASE_VERSION = "0.5.2"
+RELEASE_VERSION = "0.5.3"
 MCP_URL = "https://foundryx.site/mcp"
 
 
@@ -81,6 +81,15 @@ class PublicationContractTests(unittest.TestCase):
             },
         )
 
+    def test_antigravity_plugin_uses_native_discovery_and_entry_rule(self):
+        plugin = json.loads((ROOT / "plugin.json").read_text())
+        self.assertEqual(plugin["name"], "engifoundry-bundle")
+        self.assertEqual(plugin["version"], RELEASE_VERSION)
+        self.assertEqual(plugin["skills"], "./skills/")
+        rule = (ROOT / "rules" / "AGENTS.md").read_text()
+        self.assertIn("load the bundled `engifoundry` Skill in full exactly once", rule)
+        self.assertFalse((ROOT / "mcp_config.json").exists())
+
     def test_readmes_do_not_publish_legacy_runtime(self):
         for relative in ("README.md", "zh/README.md", "examples/README.md"):
             content = (ROOT / relative).read_text()
@@ -108,6 +117,7 @@ class PublicationContractTests(unittest.TestCase):
             self.assertIn(MCP_URL, content)
             self.assertIn(".mcp.json", content)
             self.assertIn("mcp.json", content)
+            self.assertIn("agy plugin install /absolute/path/to/engi-foundry-skill", content)
         self.assertIn("complete `skills/`", english)
         self.assertIn("完整的 `skills/`", chinese)
 
