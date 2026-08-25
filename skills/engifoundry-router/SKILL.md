@@ -85,7 +85,7 @@ Every current PAK declares `executionMode` as `direct`, `package`, or `migration
 
 ## Runtime Rules
 
-Before applying any runtime contract or inline or direct action, read [runtime-rules.md](references/runtime-rules.md) in full. Also read it before any check-in, commit, push, or pause action. Its Repository Boundary, Inline Rules, Pause Records, and Group Rules are binding.
+Before applying any runtime contract or inline or direct action, read [runtime-rules.md](references/runtime-rules.md) in full. Also read it before any check-in, commit, push, or pause action. Its Substantive Compliance, Sparse Operational Observability, Repository Boundary, Inline Rules, Pause Records, and Group Rules are binding.
 
 ## Supporting Skills
 

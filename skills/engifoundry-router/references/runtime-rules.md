@@ -1,5 +1,21 @@
 # Runtime Rules
 
+## Substantive Compliance
+
+EngiFoundry governs engineering outcomes through contracts, not ceremony. Compliance means preserving the authorized task contract, applicable responsibility boundaries, truthful state, and sufficient acceptance evidence. A Node, Review, handoff, check, record, or lifecycle transition does not become necessary merely because the mechanism exists or appears in a typical sequence.
+
+Apply a process mechanism only when current facts make its responsibility applicable and it materially contributes at least one required engineering outcome, unresolved decision, missing or invalidated acceptance fact, independent responsibility boundary, authoritative state transition, or proportionate recovery, coordination, or audit value. When several compliant paths satisfy the same contract, choose the least ceremonial one: reuse valid facts, combine compatible work, omit inapplicable mechanisms, and adapt execution to observed reality.
+
+Process completion is not task completion. Do not manufacture activity or records solely to make an execution resemble a complete EngiFoundry sequence. Flexibility may reduce process breadth, never the authorized goal, acceptance threshold, evidence truth, state integrity, applicable independence boundary, or mandatory closure conclusion.
+
+## Sparse Operational Observability
+
+Communicate operational facts, not private reasoning. Emit only the minimum user-visible audit updates an attentive user needs to understand the latest material state and intervene when useful. Updates are informational and non-blocking: continue execution unless the user actually interrupts or corrects the direction.
+
+An update is useful when a meaningful result becomes available; the execution route, contract, role, or environment changes materially; a new risk, failure fact, or evidence gap appears; a long-running quiet operation needs a concise liveness fact; timely user correction could materially affect the result; or the goal completes or factually blocks. There is no mandatory update for every tool call, Node, Job, check, or routine state transition.
+
+Keep each update current and compact. Include only the active goal or unit, latest confirmed fact, current action or next material event, and any material exception or risk that actually exists. Do not narrate hidden reasoning, restate unchanged plans, reproduce command transcripts or raw logs, list routine tool activity, speculate about unactioned alternatives, or repeat that work continues when no useful state has changed. Durable records remain the audit source; do not duplicate them conversationally.
+
 ## Repository Boundary
 
 `.engifoundry/packages/` is outside the scope of every stage, check-in, commit, and push request unless the user explicitly states that task packages are to be included in repository history. Broad requests such as "commit the current changes", "commit everything", or their equivalents leave this boundary unchanged. Only explicit task-package inclusion authorizes overriding the configured `.gitignore` rule for this directory.

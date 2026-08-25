@@ -9,7 +9,7 @@ MANIFEST = ROOT / "engifoundry.manifest.json"
 ENTRY_UI = ROOT / "skills" / "engifoundry" / "agents" / "openai.yaml"
 NATIVE_MCP = ROOT / ".mcp.json"
 PORTABLE_MCP = ROOT / "mcp.json"
-RELEASE_VERSION = "0.5.3"
+RELEASE_VERSION = "0.5.4"
 MCP_URL = "https://foundryx.site/mcp"
 
 

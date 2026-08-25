@@ -173,6 +173,31 @@ class RoutingContractTests(unittest.TestCase):
             self.assertIn(rule, content)
         self.assertIn("light process never relaxes this closure requirement", content)
 
+    def test_substantive_compliance_prevents_ceremonial_execution(self):
+        router = ROUTER.read_text()
+        content = RUNTIME_RULES.read_text()
+        self.assertIn("Substantive Compliance", router)
+        self.assertIn("## Substantive Compliance", content)
+        self.assertIn("engineering outcomes through contracts, not ceremony", content)
+        self.assertIn("does not become necessary merely because", content)
+        self.assertIn("choose the least ceremonial one", content)
+        self.assertIn("Process completion is not task completion", content)
+        self.assertIn("Do not manufacture activity or records", content)
+        self.assertIn("never the authorized goal, acceptance threshold, evidence truth", content)
+
+    def test_sparse_observability_keeps_updates_useful_and_non_blocking(self):
+        router = ROUTER.read_text()
+        content = RUNTIME_RULES.read_text()
+        self.assertIn("Sparse Operational Observability", router)
+        self.assertIn("## Sparse Operational Observability", content)
+        self.assertIn("minimum user-visible audit updates", content)
+        self.assertIn("informational and non-blocking", content)
+        self.assertIn("attentive user", content)
+        self.assertIn("timely user correction", content)
+        self.assertIn("no mandatory update for every tool call, Node, Job, check", content)
+        self.assertIn("Do not narrate hidden reasoning", content)
+        self.assertIn("Durable records remain the audit source", content)
+
     def test_direct_is_atomic_not_single_step(self):
         content = RUNTIME_RULES.read_text()
         self.assertIn("one durable goal and overall acceptance boundary, not a limit on steps", content)
