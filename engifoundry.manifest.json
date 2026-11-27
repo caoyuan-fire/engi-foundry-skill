@@ -2,7 +2,7 @@
   "name": "engifoundry",
   "pluginName": "engifoundry-bundle",
   "displayName": "EngiFoundry",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "status": "runtime-v3-draft",
   "skillRoot": "skills",
   "entrySkill": "skills/engifoundry",

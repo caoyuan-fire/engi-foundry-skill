@@ -24,7 +24,10 @@ escape_json() {
 }
 
 entry_content="$(cat "${entry}")"
+constitution_content="$(cat "${plugin_root}/rules/CONSTITUTION.md")"
 printf -v context '<ENGIFOUNDRY_ENTRY>\nThe EngiFoundry entry is already loaded for this session. Follow it now and do not load it again.\n\n%s\n</ENGIFOUNDRY_ENTRY>' "${entry_content}"
+printf -v constitution '<ENGIFOUNDRY_CONSTITUTION>\n%s\n</ENGIFOUNDRY_CONSTITUTION>' "${constitution_content}"
+context+=$'\n\n'"${constitution}"
 escaped_context="$(escape_json "${context}")"
 
 if [[ -n "${CURSOR_PLUGIN_ROOT:-}" ]]; then

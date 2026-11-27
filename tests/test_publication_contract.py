@@ -1,5 +1,7 @@
 import json
+import os
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -9,7 +11,7 @@ MANIFEST = ROOT / "engifoundry.manifest.json"
 ENTRY_UI = ROOT / "skills" / "engifoundry" / "agents" / "openai.yaml"
 NATIVE_MCP = ROOT / ".mcp.json"
 PORTABLE_MCP = ROOT / "mcp.json"
-RELEASE_VERSION = "0.5.4"
+RELEASE_VERSION = "0.5.5"
 MCP_URL = "https://foundryx.site/mcp"
 
 
@@ -121,20 +123,40 @@ class PublicationContractTests(unittest.TestCase):
         self.assertIn("complete `skills/`", english)
         self.assertIn("完整的 `skills/`", chinese)
 
-    def test_session_hook_emits_entry_context(self):
-        result = subprocess.run(
-            ["bash", str(ROOT / "hooks" / "session-start")],
-            cwd=ROOT,
-            text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+    def test_codex_session_hook_emits_rules_and_entry_without_project_config(self):
+        plugin = json.loads((ROOT / ".codex-plugin/plugin.json").read_text())
+        config = json.loads((ROOT / plugin["hooks"]).read_text())
+        hook = config["hooks"]["SessionStart"][0]
+        self.assertEqual(
+            set(hook["matcher"].split("|")),
+            {"startup", "resume", "clear", "compact", "fork"},
         )
+        with tempfile.TemporaryDirectory() as workspace:
+            result = subprocess.run(
+                ["bash", "-c", hook["hooks"][0]["command"]],
+                cwd=workspace,
+                env={
+                    **os.environ,
+                    "PLUGIN_ROOT": ROOT.as_posix(),
+                    "CLAUDE_PLUGIN_ROOT": ROOT.as_posix(),
+                    "CURSOR_PLUGIN_ROOT": "",
+                    "COPILOT_CLI": "",
+                },
+                input=json.dumps({"source": "startup", "cwd": workspace}),
+                text=True,
+                capture_output=True,
+            )
         self.assertEqual(result.returncode, 0, result.stderr)
-        output = json.loads(result.stdout)
-        context = output.get("additionalContext") or output.get("additional_context")
-        self.assertIsNotNone(context)
+        output = json.loads(result.stdout)["hookSpecificOutput"]
+        self.assertEqual(output["hookEventName"], "SessionStart")
+        context = output["additionalContext"]
         self.assertIn("<ENGIFOUNDRY_ENTRY>", context)
         self.assertIn("engifoundry.config.json", context)
+        constitution = (ROOT / "rules" / "CONSTITUTION.md").read_text(encoding="utf-8").strip()
+        self.assertIn(
+            f"<ENGIFOUNDRY_CONSTITUTION>\n{constitution}\n</ENGIFOUNDRY_CONSTITUTION>",
+            context,
+        )
 
 
 if __name__ == "__main__":
