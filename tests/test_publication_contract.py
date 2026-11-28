@@ -11,7 +11,7 @@ MANIFEST = ROOT / "engifoundry.manifest.json"
 ENTRY_UI = ROOT / "skills" / "engifoundry" / "agents" / "openai.yaml"
 NATIVE_MCP = ROOT / ".mcp.json"
 PORTABLE_MCP = ROOT / "mcp.json"
-RELEASE_VERSION = "0.5.5"
+RELEASE_VERSION = "0.6.0"
 MCP_URL = "https://foundryx.site/mcp"
 
 
@@ -27,6 +27,17 @@ class PublicationContractTests(unittest.TestCase):
         paths = [value["entrySkill"], value["routerSkill"]]
         paths += value["nodeSkills"] + value["supportingSkills"]
         self.assertEqual(len(paths), len(set(paths)))
+        self.assertEqual(
+            value["nodeSkills"],
+            [
+                "skills/engifoundry-init",
+                "skills/engifoundry-ochestr",
+                "skills/engifoundry-tdd",
+                "skills/engifoundry-trueman",
+            ],
+        )
+        for retired in ("orch", "exec", "review", "verify", "deliver"):
+            self.assertFalse((ROOT / f"skills/engifoundry-{retired}").exists())
         for path in paths:
             self.assertTrue((ROOT / path / "SKILL.md").is_file(), path)
         serialized = json.dumps(value)
@@ -152,7 +163,7 @@ class PublicationContractTests(unittest.TestCase):
         context = output["additionalContext"]
         self.assertIn("<ENGIFOUNDRY_ENTRY>", context)
         self.assertIn("engifoundry.config.json", context)
-        constitution = (ROOT / "rules" / "CONSTITUTION.md").read_text(encoding="utf-8").strip()
+        constitution = (ROOT / "skills/engifoundry/references/constitution.md").read_text(encoding="utf-8").strip()
         self.assertIn(
             f"<ENGIFOUNDRY_CONSTITUTION>\n{constitution}\n</ENGIFOUNDRY_CONSTITUTION>",
             context,

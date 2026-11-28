@@ -6,7 +6,7 @@
     {
       "name": "engifoundry-bundle",
       "source": ".",
-      "description": "Structured engineering workflow for planning, execution governance, durable artifacts, review, verification, and handoff."
+      "description": "Engineering task execution, optional planning and TDD, and document handoff."
     }
   ]
 }

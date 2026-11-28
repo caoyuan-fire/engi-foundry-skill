@@ -19,6 +19,8 @@ class InitScriptsTests(unittest.TestCase):
         result = subprocess.run(
             ["sh", str(SCRIPT_SH), command, "--project-root", str(project)],
             text=True,
+            stdin=subprocess.DEVNULL,
+            timeout=10,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )
@@ -30,14 +32,11 @@ class InitScriptsTests(unittest.TestCase):
         self.assertTrue(SCRIPT_PS1.exists())
         self.assertFalse((SKILL / "scripts" / "init.py").exists())
         self.assertIn("param(", SCRIPT_PS1.read_text())
-        for name in [
-            "engifoundry.config.json",
-            "initialization.json",
-            "executors.json",
-            "executors.schema.json",
-            "workflows.json",
-        ]:
-            json.loads((TEMPLATES / name).read_text())
+        self.assertEqual(
+            {path.name for path in TEMPLATES.iterdir()},
+            {"engifoundry.config.json", "initialization.json", "handoff.md"},
+        )
+        self.assertEqual({path.name for path in SCRIPT_SH.parent.iterdir()}, {"init.sh", "init.ps1"})
 
     def test_init_creates_and_checks_complete_scaffold(self):
         with tempfile.TemporaryDirectory(prefix="engi foundry ") as tmp:
@@ -51,8 +50,7 @@ class InitScriptsTests(unittest.TestCase):
                 {path.name for path in project.iterdir() if "engifoundry" in path.name},
                 {"engifoundry.config.json", ".engifoundry"},
             )
-            self.assertIn(".engifoundry/packages/", (project / ".gitignore").read_text().splitlines())
-            self.assertIn(".engifoundry/cache/", (project / ".gitignore").read_text().splitlines())
+            self.assertFalse((project / ".gitignore").exists())
             self.assertEqual(
                 (project / "engifoundry.config.json").read_text(),
                 (TEMPLATES / "engifoundry.config.json").read_text(),
@@ -62,26 +60,28 @@ class InitScriptsTests(unittest.TestCase):
                 WORKSPACE_TEMPLATE.read_text(),
             )
             root_config = json.loads((project / "engifoundry.config.json").read_text())
-            self.assertNotIn("routerSkill", root_config)
-            self.assertEqual(root_config["initializationConfig"], ".engifoundry/initialization.json")
-            self.assertNotIn("verificationConfig", root_config)
-            self.assertNotIn("riskConfig", root_config)
-            self.assertFalse((project / ".engifoundry" / "verification.json").exists())
-            self.assertFalse((project / ".engifoundry" / "risk.json").exists())
-            self.assertTrue((project / ".engifoundry" / "artifacts" / "verification").is_dir())
-            self.assertTrue((project / ".engifoundry" / "cache").is_dir())
             self.assertEqual(
-                (project / ".engifoundry" / "contracts" / "executors.schema.json").read_text(),
-                (TEMPLATES / "executors.schema.json").read_text(),
+                root_config,
+                {
+                    "schemaVersion": 1,
+                    "initializationConfig": ".engifoundry/initialization.json",
+                    "workspaceGuide": ".engifoundry/workspace.md",
+                },
             )
-            initialization = json.loads((project / ".engifoundry" / "initialization.json").read_text())
-            self.assertEqual(initialization["status"], "in_progress")
-            self.assertEqual(initialization["currentStep"], "executor")
+            data = project / ".engifoundry"
+            self.assertEqual(
+                {path.relative_to(data).as_posix() for path in data.rglob("*")},
+                {
+                    "initialization.json", "workspace.md", "templates", "templates/handoff.md",
+                },
+            )
+            self.assertEqual(json.loads((data / "initialization.json").read_text())["status"], "complete")
+            self.assertEqual((data / "templates/handoff.md").read_bytes(), (TEMPLATES / "handoff.md").read_bytes())
 
             result = self.run_sh("check", project)
             self.assertIn("status: ok", result.stdout)
 
-    def test_init_preserves_existing_gitignore_and_appends_package_rule(self):
+    def test_init_leaves_workspace_gitignore_alone(self):
         with tempfile.TemporaryDirectory() as tmp:
             project = Path(tmp)
             gitignore = project / ".gitignore"
@@ -89,15 +89,7 @@ class InitScriptsTests(unittest.TestCase):
 
             self.run_sh("init", project)
 
-            lines = gitignore.read_text().splitlines()
-            self.assertEqual(lines[0], "node_modules/")
-            self.assertEqual(lines.count(".engifoundry/packages/"), 1)
-            self.assertEqual(lines.count(".engifoundry/cache/"), 1)
-
-    def test_workspace_requires_explicit_package_repository_inclusion(self):
-        content = WORKSPACE_TEMPLATE.read_text()
-        self.assertIn("excluded from repository history unless the user explicitly requests", content)
-        self.assertIn("remains effective for broad requests", content)
+            self.assertEqual(gitignore.read_text(), "node_modules/")
 
     def test_init_refuses_to_overwrite_existing_scaffold(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -108,56 +100,80 @@ class InitScriptsTests(unittest.TestCase):
             self.assertIn("status: blocked", result.stdout)
             self.assertIn("path already exists", result.stderr)
 
-    def test_init_adopts_sparse_unconfigured_direct_records(self):
+    def test_init_keeps_existing_workflow_paths(self):
         with tempfile.TemporaryDirectory() as tmp:
             project = Path(tmp)
             package = project / ".engifoundry" / "packages" / "PHASE-001" / "PAK-001"
-            verification = project / ".engifoundry" / "artifacts" / "verification" / "PHASE-001" / "PAK-001"
+            handoff = project / ".engifoundry" / "artifacts" / "handoffs"
             package.mkdir(parents=True)
-            verification.mkdir(parents=True)
-            (package / "package.config.json").write_text('{"executionMode":"direct"}\n')
-            (verification / "VERIFY-001.json").write_text('{"result":"verified"}\n')
+            handoff.mkdir(parents=True)
+            (package / "package.config.json").write_text('{"executionMode":"OCHESTR"}\n')
+            (handoff / "existing.md").write_text("# Existing handoff\n")
 
             result = self.run_sh("init", project)
 
             self.assertIn("status: ok", result.stdout)
-            self.assertEqual((package / "package.config.json").read_text(), '{"executionMode":"direct"}\n')
-            self.assertEqual((verification / "VERIFY-001.json").read_text(), '{"result":"verified"}\n')
+            self.assertEqual((package / "package.config.json").read_text(), '{"executionMode":"OCHESTR"}\n')
+            self.assertEqual((handoff / "existing.md").read_text(), "# Existing handoff\n")
             self.assertTrue((project / "engifoundry.config.json").is_file())
-            self.assertTrue((project / ".engifoundry" / "workflows.json").is_file())
+            self.assertEqual(json.loads((project / ".engifoundry" / "initialization.json").read_text())["status"], "complete")
 
-    def test_init_rejects_non_fallback_data_tree(self):
+    def test_init_reports_collision_with_core_template_directory(self):
         with tempfile.TemporaryDirectory() as tmp:
             project = Path(tmp)
-            (project / ".engifoundry" / "cache").mkdir(parents=True)
+            data = project / ".engifoundry"
+            data.mkdir()
+            (data / "templates").write_text("User content")
 
             result = self.run_sh("init", project, expected=1)
 
             self.assertIn("status: blocked", result.stdout)
             self.assertIn("path already exists", result.stderr)
+            self.assertEqual((data / "templates").read_text(), "User content")
+            self.assertFalse((project / "engifoundry.config.json").exists())
 
     def test_check_reports_every_missing_required_path(self):
         with tempfile.TemporaryDirectory() as tmp:
             project = Path(tmp)
             self.run_sh("init", project)
-            (project / ".engifoundry" / "workflows.json").unlink()
-            (project / ".engifoundry" / "artifacts" / "reviews").rmdir()
-            (project / ".gitignore").write_text("node_modules/\n")
+            (project / ".engifoundry" / "workspace.md").unlink()
+            (project / ".engifoundry" / "templates" / "handoff.md").unlink()
 
             result = self.run_sh("check", project, expected=1)
             self.assertIn("status: failed", result.stdout)
-            self.assertIn("workflows.json", result.stderr)
-            self.assertIn("artifacts/reviews", result.stderr)
-            self.assertIn("missing .gitignore rule", result.stderr)
+            self.assertIn("workspace.md", result.stderr)
+            self.assertIn("templates/handoff.md", result.stderr)
+
+    def test_init_is_idempotent_with_existing_task_records(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            self.run_sh("init", project)
+            entry = project / "engifoundry.config.json"
+            old_fields = {
+                **json.loads(entry.read_text()),
+                "executorConfig": ".engifoundry/retired-executors.json",
+                "workflowConfig": ".engifoundry/retired-workflows.json",
+            }
+            entry.write_text(json.dumps(old_fields))
+            record = project / ".engifoundry" / "packages" / "existing.json"
+            record.parent.mkdir()
+            record.write_text('{"status":"completed"}\n')
+
+            self.run_sh("init", project)
+            self.run_sh("check", project)
+            self.assertEqual(json.loads(entry.read_text()), old_fields)
+            self.assertEqual(record.read_text(), '{"status":"completed"}\n')
+            self.assertFalse((project / ".engifoundry" / ".gitignore").exists())
 
     @unittest.skipUnless(shutil.which("pwsh"), "PowerShell Core is not installed")
     def test_powershell_init_and_check(self):
         with tempfile.TemporaryDirectory(prefix="engi foundry ") as tmp:
-            for command in ("init", "check"):
+            for command in ("init", "init", "check"):
                 result = subprocess.run(
                     [
                         "pwsh",
                         "-NoProfile",
+                        "-NonInteractive",
                         "-File",
                         str(SCRIPT_PS1),
                         "-Command",
@@ -167,11 +183,19 @@ class InitScriptsTests(unittest.TestCase):
                     ],
                     text=True,
                     encoding="utf-8",
+                    stdin=subprocess.DEVNULL,
+                    timeout=15,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.PIPE,
                 )
                 self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
                 self.assertIn("status: ok", result.stdout)
+            initialization = Path(tmp) / ".engifoundry" / "initialization.json"
+            self.assertEqual(json.loads(initialization.read_text())["status"], "complete")
+            self.assertEqual(
+                {path.name for path in initialization.parent.iterdir()},
+                {"initialization.json", "workspace.md", "templates"},
+            )
 
 
 if __name__ == "__main__":

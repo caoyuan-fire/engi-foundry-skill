@@ -7,7 +7,9 @@ description: Create a detailed human-readable document from EngiFoundry project 
 
 ## Scope
 
-Use this supporting Skill only for an explicit request for a detailed document. Routine pause records and required PAK delivery summaries remain governed by Router and Deliver and do not load this Skill.
+Use this supporting Skill only for an explicit request for a detailed document. Use Router Runtime Rules for HANDOFF_NODE notes.
+
+Follow the Router's [document delivery rules](../engifoundry-router/SKILL.md#document-delivery) when writing the document.
 
 Read `./engifoundry.config.json`, the project-owned workspace guide, the user's requested subject, and only the primary records and artifacts needed for that subject. Derive the audience, language, depth, file type, and destination from the request and project conventions. When unspecified, use the user's language, Markdown, and the closest matching project-owned documentation or artifact location.
 
@@ -15,22 +17,12 @@ Read `./engifoundry.config.json`, the project-owned workspace guide, the user's 
 
 - State project facts from current primary records and cite their paths where useful.
 - Distinguish observed facts, accepted decisions, risks, open questions, and recommendations.
-- Surface conflicting or missing evidence instead of resolving it by invention.
+- Give the judgment, inference, or range the primary records support. Put any conflict or open fact that would change the reader's decision next to the affected conclusion.
 - Preserve exact code, commands, configuration, identifiers, and status terms when precision matters.
 - Summarize source JSON and evidence; do not dump records, raw logs, prompts, or reasoning.
 
-## Human Format
-
-Organize around what the intended reader needs to understand or do. Use a literal title and descriptive section headings; include a short summary only when it improves navigation. Match structure to content rather than forcing a fixed template:
-
-- tables for comparisons, status matrices, inventories, or repeated fields;
-- bullet lists for unordered facts and numbered lists for actual sequences;
-- fenced code blocks for code, commands, configuration, schemas, or exact output;
-- blockquotes for material warnings, constraints, or quoted source decisions;
-- short paragraphs for explanation, causality, and conclusions.
-
-Use direct, concrete wording. Explain necessary domain terms for the intended audience, keep each section internally coherent, and avoid duplicated conclusions, decorative prose, empty headings, and oversized tables. Risk statements name severity, fact, impact, and evidence. Recommendations identify their factual basis and never masquerade as completed work.
+Use a format that fits the user's request and the document's purpose. Put any risk note called for by the Constitution beside the affected conclusion or action and describe the concrete consequence.
 
 ## Completion
 
-Check that the document answers the explicit request, reflects the latest applicable records, uses the requested format, resolves internal links and references where possible, and remains readable without opening every source record. Report the output path and any evidence limitation concisely.
+Apply the Constitution's acceptance level within the current task. When the task calls for these checks, confirm the document answers the explicit request, reflects the applicable records, uses the requested format, and has usable links and references. Report the output path and any unresolved issue that affects use.

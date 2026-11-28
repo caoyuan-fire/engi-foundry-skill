@@ -17,12 +17,25 @@ class EntryContractTests(unittest.TestCase):
         self.assertIn("load `engifoundry-init/SKILL.md`", content)
         self.assertIn("Initialization language without an explicit EngiFoundry identifier", content)
 
-    def test_unconfigured_actionable_work_loads_fallback(self):
+    def test_hosts_that_load_only_entry_can_find_the_bundled_constitution(self):
+        self.assertIn("references/constitution.md", ENTRY.read_text())
+        self.assertTrue((ENTRY.parent / "references/constitution.md").is_file())
+        self.assertIn("follow", ENTRY.read_text().lower())
+
+    def test_uninitialized_coding_uses_direct_without_router_or_explicit_invocation(self):
         content = ENTRY.read_text()
-        self.assertIn("actionable engineering work without initialization intent", content)
-        self.assertIn("load `engifoundry-router/SKILL.md` in unconfigured fallback mode", content)
-        self.assertIn("never a prerequisite", content)
-        self.assertIn("Merely discussing or asking about EngiFoundry is not actionable", content)
+        self.assertIn("apply the Constitution's uninitialized-workspace rule", content)
+        self.assertIn("Coding work also uses the DIRECT standards", content)
+        self.assertIn("even without an explicit EngiFoundry request", content)
+        self.assertIn("without loading the Router or recording an EngiFoundry task", content)
+        self.assertNotIn("unconfigured fallback mode", content)
+
+    def test_fourth_constitution_rule_scopes_handoff_and_direct(self):
+        constitution = (ENTRY.parent / "references/constitution.md").read_text()
+        rule = next(line for line in constitution.splitlines() if line.startswith("4. "))
+        self.assertIn("未完成 EngiFoundry Init", rule)
+        self.assertIn("始终不启用 **HANDOFF_NODE**", rule)
+        self.assertIn("Coding 工程任务自动附加下文的 [**DIRECT** 规则](#direct)", rule)
 
 
 if __name__ == "__main__":

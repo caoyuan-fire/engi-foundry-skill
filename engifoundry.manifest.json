@@ -2,21 +2,18 @@
   "name": "engifoundry",
   "pluginName": "engifoundry-bundle",
   "displayName": "EngiFoundry",
-  "version": "0.5.5",
-  "status": "runtime-v3-draft",
+  "version": "0.6.0",
   "skillRoot": "skills",
   "entrySkill": "skills/engifoundry",
   "routerSkill": "skills/engifoundry-router",
   "nodeSkills": [
     "skills/engifoundry-init",
-    "skills/engifoundry-orch",
-    "skills/engifoundry-exec",
-    "skills/engifoundry-verify",
-    "skills/engifoundry-deliver"
+    "skills/engifoundry-ochestr",
+    "skills/engifoundry-tdd",
+    "skills/engifoundry-trueman"
   ],
   "supportingSkills": [
     "skills/engifoundry-audit",
-    "skills/engifoundry-review",
     "skills/engifoundry-docs"
   ],
   "pluginManifests": {
@@ -42,7 +39,9 @@
     },
     "skillsOnly": {
       "supported": true,
-      "exclusiveWith": ["plugin"],
+      "exclusiveWith": [
+        "plugin"
+      ],
       "description": "Install the complete skills directory. Automatic session injection is not guaranteed; explicitly invoke EngiFoundry when the host does not autoload the Entry."
     }
   },

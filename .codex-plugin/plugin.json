@@ -1,7 +1,7 @@
 {
   "name": "engifoundry-bundle",
-  "version": "0.5.5",
-  "description": "Structured engineering workflow for planning, execution governance, durable artifacts, review, verification, and handoff.",
+  "version": "0.6.0",
+  "description": "Engineering task execution, optional planning and TDD, and document handoff.",
   "author": {
     "name": "EngiFoundry",
     "url": "https://github.com/caoyuan-fire/engi-foundry-skill"
@@ -23,7 +23,7 @@
   "interface": {
     "displayName": "EngiFoundry Bundle",
     "shortDescription": "Structured engineering delivery workflow",
-    "longDescription": "Use EngiFoundry to align engineering state, plan and execute structured work, preserve durable artifacts, review results, verify changes, and close out delivery.",
+    "longDescription": "Use EngiFoundry to carry out engineering tasks, plan before execution when requested, and write readable documents and handoffs.",
     "developerName": "EngiFoundry",
     "category": "Developer Tools",
     "capabilities": [
@@ -32,9 +32,9 @@
       "Write"
     ],
     "defaultPrompt": [
-      "Use EngiFoundry to align this project's engineering state.",
+      "Use EngiFoundry to carry out this engineering task.",
       "Use EngiFoundry to plan and execute this change.",
-      "Use EngiFoundry to review and close out this work."
+      "Use EngiFoundry to prepare a handoff for this work."
     ],
     "websiteURL": "https://github.com/caoyuan-fire/engi-foundry-skill",
     "privacyPolicyURL": "https://github.com/caoyuan-fire/engi-foundry-skill",

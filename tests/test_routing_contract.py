@@ -5,241 +5,118 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ROUTER = ROOT / "skills" / "engifoundry-router" / "SKILL.md"
 RUNTIME_RULES = ROOT / "skills" / "engifoundry-router" / "references" / "runtime-rules.md"
-ORCH = ROOT / "skills" / "engifoundry-orch" / "SKILL.md"
-EXEC = ROOT / "skills" / "engifoundry-exec" / "SKILL.md"
-VERIFY = ROOT / "skills" / "engifoundry-verify" / "SKILL.md"
-DELIVER = ROOT / "skills" / "engifoundry-deliver" / "SKILL.md"
+OCHESTR = ROOT / "skills/engifoundry-ochestr/SKILL.md"
+TDD = ROOT / "skills/engifoundry-tdd/SKILL.md"
+CONSTITUTION = ROOT / "skills/engifoundry/references/constitution.md"
 
 
 class RoutingContractTests(unittest.TestCase):
-    def test_router_load_requirement_does_not_duplicate_entry_control(self):
-        content = ROUTER.read_text()
-        self.assertIn("this Router must be loaded before runtime contract selection", content)
-        self.assertIn("Agent may reread it whenever useful", content)
-        self.assertIn("After a stage operation completes, the Agent may reread", content)
-        self.assertNotIn("Never ", content)
-        self.assertNotIn("Do nothing else", content)
-        self.assertNotIn("Never route, infer, govern", content)
-
-    def test_executor_worker_mode_prevents_recursive_routing(self):
-        content = ROUTER.read_text()
-        self.assertIn("## Executor Worker Mode", content)
-        self.assertIn("engifoundry.executor-task/v1", content)
-        self.assertIn("terminal routing fact", content)
-        self.assertIn("skip Executor selection and invocation", content)
-        self.assertIn("must not compare or infer its own model identity", content)
-        self.assertIn("model selection is controller-owned", content)
-        self.assertIn("childAgentBudget: 0", content)
-        self.assertIn("controlling-Agent behavior are forbidden", content)
-
-    def test_reviewer_worker_mode_prevents_recursive_routing(self):
-        content = ROUTER.read_text()
-        self.assertIn("## Reviewer Worker Mode", content)
-        self.assertIn("engifoundry.reviewer-task/v1", content)
-        self.assertIn("role: reviewer-worker", content)
-        self.assertIn("childAgentBudget: 0", content)
-        self.assertIn("another Review", content)
-        self.assertIn("control-record writes", content)
-
-    def test_delegated_output_is_requested_strictly_and_consumed_tolerantly(self):
-        content = ROUTER.read_text()
-        self.assertIn("## Delegated Output Discipline", content)
-        self.assertIn("zero-noise output", content)
-        self.assertIn("only the requested handback", content)
-        self.assertIn("strict production requirement", content)
-        self.assertIn("tolerant semantic consumption", content)
-        self.assertIn("must not retry solely because", content)
-        self.assertIn("required semantics are missing or ambiguous", content)
-        self.assertIn("identity or delegation boundaries", content)
-
-    def test_contract_continuation_is_fact_driven(self):
-        orch = ORCH.read_text()
-        execution = EXEC.read_text()
-        self.assertIn("a `ready` PAK is the fact", orch)
-        self.assertIn("`jobs-completed` is the fact", execution)
-        self.assertNotIn("routed flow", orch + execution)
-
-    def test_unsafe_contract_change_pauses_for_authorization(self):
+    def test_entry_path_and_project_scope(self):
         router = ROUTER.read_text()
-        orch = ORCH.read_text()
-        self.assertIn("safe continuation requires a contract, design, scope, or authority decision", router)
-        self.assertIn("Pause for the user decision", router)
-        self.assertIn("after authorization", router)
-        self.assertIn("## Blocked Contract Revision", orch)
-        self.assertIn("prepare the complete minimum revision proposal without changing the current contracts", orch)
-        self.assertIn("After authorization, revise only the affected contracts", orch)
+        self.assertIn("Use `./engifoundry.config.json` as the project entry", router)
+        self.assertIn("Ignore surplus fields and old task modes", router)
+        self.assertIn("materially related to the project", router)
+        self.assertIn("another project remains ordinary work", router)
+        self.assertIn("whether or not the project is already initialized", router)
 
-    def test_destinations_can_be_loaded_when_selected(self):
-        content = "\n".join(path.read_text() for path in (ORCH, EXEC, VERIFY, DELIVER))
-        self.assertNotIn("loaded for this turn", content)
-        self.assertNotIn("if loaded; otherwise stop", content)
-        self.assertIn("read Verify", content)
-        self.assertIn("read Deliver", content)
-
-    def test_router_lists_node_record_contracts(self):
-        content = ROUTER.read_text()
-        for value in (
-            "Project-owned inputs",
-            "State Signals",
-            "jobs-completed",
-            "verified-available",
-            "approval pause",
-        ):
-            self.assertIn(value, content)
-
-    def test_execution_mode_is_explicit_and_migration_is_not_routed(self):
-        content = ROUTER.read_text()
-        self.assertIn("`executionMode`", content)
-        self.assertIn("`direct`, `package`, or `migration`", content)
-        self.assertIn("never inferred from record structure", content)
-        self.assertIn("Migration PAKs are historical", content)
-        self.assertIn("Minimal PAK direct action", content)
-        self.assertIn("`inline` is deliberately absent because it creates no PAK", content)
-
-    def test_destinations_are_declared_not_prescribed(self):
-        content = ROUTER.read_text()
-        self.assertIn("Possible next contracts", content)
-        self.assertIn("declarations, not routing commands", content)
-        self.assertIn("Agent selects, combines, and rereads", content)
-        self.assertIn("rejected acceptance requiring implementation rework", content)
-
-    def test_agent_prefers_complete_goal_driven_orchestration(self):
-        content = ROUTER.read_text()
-        self.assertIn("user's requested endpoint", content)
-        self.assertIn("reasonably complete contract set for end-to-end completion", content)
-        self.assertIn("rather than only the smallest immediate contract", content)
-        self.assertIn("explicitly stage-bounded request remains bounded", content)
-
-    def test_configured_complete_runtime_captures_actionable_work_implicitly(self):
-        content = ROUTER.read_text()
-        self.assertIn("initialization is `complete`", content)
-        self.assertIn("whether or not the user names EngiFoundry", content)
-        self.assertIn("Audit's Project Relevance boundary", content)
-
-    def test_unrelated_work_does_not_pollute_the_current_project(self):
-        content = ROUTER.read_text()
-        self.assertIn("current working directory alone", content)
-        self.assertIn("targeting another project", content)
-        self.assertIn("no material relationship", content)
-        self.assertIn("without current-project runtime contracts or PAK allocation", content)
-        self.assertIn("unless the user explicitly asks", content)
-        self.assertIn("No EngiFoundry runtime contract", content)
-        self.assertIn("ordinary request without current-project PAK allocation", content)
-
-    def test_incomplete_initialization_does_not_capture_normal_work(self):
-        content = ROUTER.read_text()
-        self.assertIn("initialization is not `complete`", content)
-        self.assertIn("does not explicitly ask to use EngiFoundry proceeds normally", content)
-        self.assertIn("request to continue or complete initialization reads Init", content)
-
-    def test_unconfigured_explicit_work_uses_inline_or_direct_fallback(self):
-        content = ROUTER.read_text()
-        self.assertIn("## Unconfigured Fallback", content)
-        self.assertIn("do not require or silently perform Init", content)
-        self.assertIn("continues the current request without waiting", content)
-        self.assertIn("Use `inline` when a bounded operation can be completed and confirmed", content)
-        self.assertIn("controlling-Agent `direct` regardless of complexity", content)
-        self.assertIn("Do not read missing configuration, run Audit", content)
-        self.assertIn("under `.engifoundry/packages/`", content)
-        self.assertIn("under `.engifoundry/artifacts/verification/`", content)
-        self.assertIn("mandatory Verify", content)
-        self.assertIn("later explicit Init preserves and adopts", content)
-
-    def test_inline_has_no_control_records_but_keeps_safety(self):
+    def test_missing_or_incomplete_initialization_skips_other_workflows(self):
         router = ROUTER.read_text()
-        content = RUNTIME_RULES.read_text()
-        self.assertIn("inline action ends without allocation", router)
-        self.assertIn("## Inline Rules", content)
-        self.assertIn("no PAK, Node sequence, durable EngiFoundry record", content)
-        self.assertIn("authorization, repository, and destructive-action boundaries", content)
-        self.assertIn("proportionate immediate evidence", content)
+        self.assertIn("require an initialization record with status `complete` before any further routing", router)
+        self.assertIn("the Constitution's uninitialized-workspace rule and its DIRECT standards for coding", router)
+        self.assertIn("even if the user names an EngiFoundry workflow", router)
+        self.assertIn("without loading a Node or discovering extensions", router)
+        self.assertLess(router.index("../engifoundry-init/SKILL.md"), router.index("before any further routing"))
 
-    def test_group_rules_make_direct_light_but_closure_mandatory(self):
+    def test_ochestr_requires_positive_user_intent(self):
         router = ROUTER.read_text()
-        content = RUNTIME_RULES.read_text()
-        self.assertIn("Before applying any runtime contract or inline or direct action", router)
-        self.assertIn("runtime-rules.md", router)
-        self.assertIn("in full", router)
-        for rule in (
-            "keep execution maximally light",
-            "controlling Agent implements",
-            "Review is permitted but never mandatory",
-            "Test selection follows the task",
-            "TDD applies only when",
-            "Verify is mandatory",
-            "has not drifted",
-            "acceptably evidenced",
-        ):
-            self.assertIn(rule, content)
-        self.assertIn("light process never relaxes this closure requirement", content)
+        self.assertIn("In a fully initialized project, enable `OCHESTR` only when the user explicitly asks", router)
+        self.assertIn("先编排后执行", router)
+        self.assertIn("Task size, risk, a request for a handoff, and earlier task records do not enable it", router)
+        self.assertIn("A plan-only request authorizes planning only", router)
+        self.assertIn("../engifoundry-ochestr/SKILL.md", router)
+        self.assertIn("Classify the task separately", router)
+        self.assertIn("allow_implicit_invocation: false", (OCHESTR.parent / "agents/openai.yaml").read_text())
 
-    def test_substantive_compliance_prevents_ceremonial_execution(self):
+    def test_runtime_checks_remain_in_execution(self):
+        rules = CONSTITUTION.read_text()
+        self.assertIn("把必要的检查放在执行过程中", rules)
+        self.assertIn("必需的检查失败时，能解决就解决", rules)
+        content = OCHESTR.read_text()
+        self.assertIn("Before implementing, record the goal", content)
+        self.assertIn("Follow the recorded dependencies", content)
+        self.assertIn("Check actual outputs as each step is carried out", content)
+        self.assertIn("Check the overall goal", content)
+
+    def test_defect_workflow_reproduces_before_fixing_and_rechecks_the_symptom(self):
+        workflow = CONSTITUTION.read_text().split("### 缺陷分析与修复", 1)[1]
+        steps = [
+            workflow.index("对照原始日志和可用的截屏、录像等材料"),
+            workflow.index("复现反馈现象"),
+            workflow.index("做针对性修复"),
+            workflow.index("用原步骤验证修复有效"),
+        ]
+        self.assertEqual(steps, sorted(steps))
+        self.assertIn("说明确认了什么，还有哪些情况未能复现或验证", workflow)
+        self.assertIn("constitution.md#direct", RUNTIME_RULES.read_text())
+        self.assertIn("runtime-rules.md", OCHESTR.read_text())
+
+    def test_acceptance_uses_the_deliverable_and_keeps_required_execution_checks(self):
+        constitution = CONSTITUTION.read_text()
+        acceptance = constitution.split("\n5. ", 1)[1]
+        self.assertIn("任务本身需要的检查，在执行过程中完成", acceptance)
+        self.assertIn("做完即交付，无需额外验收", acceptance)
+        self.assertIn("实际环境或实机上验证", acceptance)
+        self.assertIn("逐行逐段对照用户提示词和拟交付内容", acceptance)
+        self.assertIn("文件格式、内容排版和内容表述", acceptance)
+        self.assertIn("用户要求的核心交付，并检查必要的配套记录", acceptance)
+        self.assertIn("复用价值高或正确性要求高的函数和代码块做严格测试", acceptance)
+        self.assertIn("Constitution's L1–L3 acceptance rules", RUNTIME_RULES.read_text())
+        self.assertIn("runtime-rules.md#acceptance-before-delivery", OCHESTR.read_text())
+
+    def test_trueman_loads_by_default_for_documents_in_initialized_projects(self):
         router = ROUTER.read_text()
-        content = RUNTIME_RULES.read_text()
-        self.assertIn("Substantive Compliance", router)
-        self.assertIn("## Substantive Compliance", content)
-        self.assertIn("engineering outcomes through contracts, not ceremony", content)
-        self.assertIn("does not become necessary merely because", content)
-        self.assertIn("choose the least ceremonial one", content)
-        self.assertIn("Process completion is not task completion", content)
-        self.assertIn("Do not manufacture activity or records", content)
-        self.assertIn("never the authorized goal, acceptance threshold, evidence truth", content)
+        section = router.split("## Document Delivery", 1)[1].split("## External Extension Discovery", 1)[0]
+        self.assertIn("In an initialized project, load", section)
+        self.assertIn("../engifoundry-trueman/SKILL.md", section)
+        self.assertIn("by default before drafting or revising a document intended for delivery", section)
+        self.assertIn("HANDOFF_NODE notes", section)
+        self.assertIn("A chat reply or a temporary work note uses the Constitution", section)
+        node = ROOT / "skills/engifoundry-trueman/SKILL.md"
+        self.assertIn("当次任务适用的宪法验收等级", node.read_text())
+        self.assertFalse((node.parent / "scripts").exists())
 
-    def test_sparse_observability_keeps_updates_useful_and_non_blocking(self):
+    def test_tdd_node_is_opt_in_at_both_routing_layers(self):
         router = ROUTER.read_text()
-        content = RUNTIME_RULES.read_text()
-        self.assertIn("Sparse Operational Observability", router)
-        self.assertIn("## Sparse Operational Observability", content)
-        self.assertIn("minimum user-visible audit updates", content)
-        self.assertIn("informational and non-blocking", content)
-        self.assertIn("attentive user", content)
-        self.assertIn("timely user correction", content)
-        self.assertIn("no mandatory update for every tool call, Node, Job, check", content)
-        self.assertIn("Do not narrate hidden reasoning", content)
-        self.assertIn("Durable records remain the audit source", content)
+        self.assertIn("../engifoundry-tdd/SKILL.md", router)
+        self.assertIn("only when the user explicitly references this Skill for execution", router)
+        self.assertIn("or asks to execute the current task using TDD", router)
+        self.assertIn("Requests for ordinary tests or explanations of TDD do not select this Node", router)
+        self.assertIn("Neither task level nor OCHESTR selects it automatically", router)
+        policy = TDD.parent / "agents/openai.yaml"
+        self.assertIn("allow_implicit_invocation: false", policy.read_text())
 
-    def test_direct_is_atomic_not_single_step(self):
-        content = RUNTIME_RULES.read_text()
-        self.assertIn("one durable goal and overall acceptance boundary, not a limit on steps", content)
-        self.assertIn("repository, release, migration, or delivery operations", content)
-        self.assertIn("without expanding the PAK solely to express rigor", content)
+    def test_test_first_requirements_live_only_in_the_tdd_node(self):
+        for path in (CONSTITUTION, RUNTIME_RULES, OCHESTR):
+            content = path.read_text()
+            self.assertNotIn("TDD", content, str(path))
+            self.assertNotIn("write a failing test first", content.lower(), str(path))
+        self.assertIn("confirm it fails for the expected reason", TDD.read_text())
 
-    def test_contract_is_the_global_continuation_standard(self):
-        content = RUNTIME_RULES.read_text()
-        self.assertIn("current authorized contract is the controlling standard", content)
-        self.assertIn("observed reality can still be reconciled", content)
-        self.assertIn("objective evidence that reconciliation is impossible", content)
-        self.assertIn("explicitly required by the contract is currently unavailable", content)
-        self.assertIn("absence of an immediately known solution never establishes an interruption", content)
-        self.assertIn("Quality improvement remains a Package Review goal", content)
-        self.assertIn("Direct Review follows its bounded requirement-first profile", content)
-        self.assertIn("recorded operating assumptions", content)
-        self.assertIn("scenarios outside those boundaries cannot become blocking", content)
+    def test_handoff_uses_a_dedicated_directory_and_actual_results(self):
+        rules = RUNTIME_RULES.read_text()
+        self.assertIn("When the requested task or milestone finishes", rules)
+        self.assertIn("`.engifoundry/artifacts/handoffs/`", rules)
+        self.assertIn("stage changes, outcomes and their evidence", rules)
+        self.assertIn("architecture or boundaries", rules)
+        self.assertIn("follow-up plans, principles that need explanation, and hard problems solved", rules)
+        self.assertIn("Preserve earlier notes", rules)
+        self.assertIn("remaining work, and any blocker accurately", rules)
 
-    def test_group_rules_do_not_declare_superpowers_integration(self):
-        content = RUNTIME_RULES.read_text()
-        self.assertNotIn("Superpowers", content)
-        self.assertNotIn("optional discipline enhancers", content)
-        self.assertNotIn("pass their applicable instructions through", content)
-
-    def test_package_repository_boundary_requires_explicit_inclusion(self):
-        content = RUNTIME_RULES.read_text()
-        self.assertIn("`.engifoundry/packages/` is outside the scope", content)
-        self.assertIn('"commit the current changes"', content)
-        self.assertIn('"commit everything"', content)
-        self.assertIn("Only explicit task-package inclusion authorizes overriding", content)
-
-    def test_pause_points_have_human_readable_records(self):
-        content = RUNTIME_RULES.read_text()
-        self.assertIn("## Pause Records", content)
-        self.assertIn("PAUSE-<NNN>.md", content)
-        self.assertIn("execution summary, current engineering state, or human acceptance checklist", content)
-        self.assertIn("Automatic continuation and completed delivery are not pause points", content)
-
-    def test_router_lists_docs_as_supporting_skill(self):
-        content = ROUTER.read_text()
-        self.assertIn("`engifoundry-docs`", content)
-        self.assertIn("explicitly requests a detailed human-readable document", content)
+    def test_ochestr_owns_its_specialized_rules(self):
+        rules = RUNTIME_RULES.read_text()
+        self.assertNotIn("OCHESTR", rules)
+        self.assertNotIn(".engifoundry/packages/", rules)
+        self.assertIn("unless the user explicitly includes them", OCHESTR.read_text())
 
     def test_router_discovers_external_extensions_from_foundryx(self):
         content = ROUTER.read_text()
@@ -279,14 +156,11 @@ class RoutingContractTests(unittest.TestCase):
 
     def test_external_routes_are_separate_from_bundle_contracts(self):
         content = ROUTER.read_text()
-        nodes = content.split("## Node Contracts", 1)[1].split("## State Signals", 1)[0]
-        supporting = content.split("## Supporting Skills", 1)[1].split("## External Extension Discovery", 1)[0]
-        external = content.split("## External Extension Discovery", 1)[1]
-        self.assertNotIn("list_extensions", nodes)
-        self.assertNotIn("list_extensions", supporting)
+        builtin, external = content.split("## External Extension Discovery", 1)
+        self.assertNotIn("list_extensions", builtin)
+        self.assertNotIn("../engifoundry-ochestr/SKILL.md", external)
         self.assertIn("not Nodes or supporting rules in this bundle", external)
-        self.assertIn("Keep external routes outside the Node sequence", external)
-        self.assertGreater(content.index("## External Extension Discovery"), content.index("## Supporting Skills"))
+        self.assertIn("Keep external routes outside task classification and OCHESTR selection", external)
 
 
 if __name__ == "__main__":

@@ -10,19 +10,19 @@ class DocsContractTests(unittest.TestCase):
     def test_docs_requires_explicit_detailed_document_request(self):
         content = SKILL.read_text()
         self.assertIn("only for an explicit request for a detailed document", content)
-        self.assertIn("Routine pause records and required PAK delivery summaries", content)
+        self.assertIn("Use Router Runtime Rules for HANDOFF_NODE notes", content)
 
     def test_docs_uses_project_records_without_invention(self):
         content = SKILL.read_text()
         self.assertIn("primary records and artifacts", content)
-        self.assertIn("instead of resolving it by invention", content)
+        self.assertIn("Give the judgment, inference, or range the primary records support", content)
         self.assertIn("do not dump records, raw logs, prompts, or reasoning", content)
 
-    def test_docs_format_matches_content(self):
+    def test_docs_uses_shared_writing_rules_and_fit_for_purpose_format(self):
         content = SKILL.read_text()
-        for value in ("tables for comparisons", "bullet lists", "numbered lists", "fenced code blocks", "blockquotes"):
-            self.assertIn(value, content)
-        self.assertIn("Match structure to content rather than forcing a fixed template", content)
+        self.assertIn("runtime", content.lower())
+        self.assertIn("../engifoundry-router/SKILL.md#document-delivery", content)
+        self.assertIn("Use a format that fits the user's request and the document's purpose", content)
 
     def test_docs_is_rules_without_program_interface(self):
         self.assertFalse((SKILL.parent / "scripts").exists())
