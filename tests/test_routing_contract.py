@@ -39,8 +39,9 @@ class RoutingContractTests(unittest.TestCase):
 
     def test_runtime_checks_remain_in_execution(self):
         rules = CONSTITUTION.read_text()
-        self.assertIn("把必要的检查放在执行过程中", rules)
-        self.assertIn("必需的检查失败时，能解决就解决", rules)
+        self.assertIn("任务本身需要的检查都在执行过程中完成", rules)
+        self.assertIn("能在授权内解决的，解决后再交付", rules)
+        self.assertIn("说明仍未通过的必需检查及影响", rules)
         content = OCHESTR.read_text()
         self.assertIn("Before implementing, record the goal", content)
         self.assertIn("Follow the recorded dependencies", content)
@@ -56,14 +57,14 @@ class RoutingContractTests(unittest.TestCase):
             workflow.index("用原步骤验证修复有效"),
         ]
         self.assertEqual(steps, sorted(steps))
-        self.assertIn("说明确认了什么，还有哪些情况未能复现或验证", workflow)
+        self.assertIn("说明确认了什么、哪些情况未能复现或验证", workflow)
         self.assertIn("constitution.md#direct", RUNTIME_RULES.read_text())
         self.assertIn("runtime-rules.md", OCHESTR.read_text())
 
     def test_acceptance_uses_the_deliverable_and_keeps_required_execution_checks(self):
         constitution = CONSTITUTION.read_text()
         acceptance = constitution.split("\n5. ", 1)[1]
-        self.assertIn("任务本身需要的检查，在执行过程中完成", acceptance)
+        self.assertIn("任务本身需要的检查都在执行过程中完成", acceptance)
         self.assertIn("做完即交付，无需额外验收", acceptance)
         self.assertIn("实际环境或实机上验证", acceptance)
         self.assertIn("逐行逐段对照用户提示词和拟交付内容", acceptance)

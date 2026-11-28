@@ -22,7 +22,7 @@ class AuditContractTests(unittest.TestCase):
         rules = CONSTITUTION.read_text().split("## DIRECT", 1)[1]
         self.assertIn("改动边界清晰", rules)
         self.assertIn("用注释说明不易看出的意图和限制", rules)
-        self.assertIn("现有实现直接复用，按实际需要考虑扩展", rules)
+        self.assertIn("复用合适的现有实现，按需考虑扩展", rules)
         self.assertIn("遇到不合理的要求或外部限制", rules)
         self.assertIn("有可靠且符合授权范围的做法就采用", rules)
 
