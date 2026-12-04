@@ -31,9 +31,13 @@ In an initialized project, route to [engifoundry-tdd](../engifoundry-tdd/SKILL.m
 
 ## Document Delivery
 
-In an initialized project, load [engifoundry-trueman](../engifoundry-trueman/SKILL.md) by default before drafting or revising a document intended for delivery, including reports, specifications, guides, and HANDOFF_NODE notes. A chat reply or a temporary work note uses the Constitution without loading this Node.
+In an initialized project, load [engifoundry-trueman](../engifoundry-trueman/SKILL.md) by default before drafting or revising a document intended for delivery, including reports, specifications, guides, and HANDOFF_NODE notes. A document delivered as a chat message follows the same rule.
 
 When the user explicitly asks for a detailed document from project records, also read `engifoundry-docs`. The HANDOFF_NODE note format follows Runtime Rules.
+
+## Chat Replies
+
+For a project-related chat reply itself, load [engifoundry-plain-language](../engifoundry-plain-language/SKILL.md) only when the user explicitly requests a rewrite in plain language, such as “把这段回复说得更自然”. Ordinary chat replies and temporary work notes follow the Constitution.
 
 ## External Extension Discovery
 

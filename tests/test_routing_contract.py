@@ -7,6 +7,8 @@ ROUTER = ROOT / "skills" / "engifoundry-router" / "SKILL.md"
 RUNTIME_RULES = ROOT / "skills" / "engifoundry-router" / "references" / "runtime-rules.md"
 OCHESTR = ROOT / "skills/engifoundry-ochestr/SKILL.md"
 TDD = ROOT / "skills/engifoundry-tdd/SKILL.md"
+TRUEMAN = ROOT / "skills/engifoundry-trueman/SKILL.md"
+PLAIN_LANGUAGE = ROOT / "skills/engifoundry-plain-language/SKILL.md"
 CONSTITUTION = ROOT / "skills/engifoundry/references/constitution.md"
 
 
@@ -76,15 +78,27 @@ class RoutingContractTests(unittest.TestCase):
 
     def test_trueman_loads_by_default_for_documents_in_initialized_projects(self):
         router = ROUTER.read_text()
-        section = router.split("## Document Delivery", 1)[1].split("## External Extension Discovery", 1)[0]
+        section = router.split("## Document Delivery", 1)[1].split("## Chat Replies", 1)[0]
         self.assertIn("In an initialized project, load", section)
         self.assertIn("../engifoundry-trueman/SKILL.md", section)
         self.assertIn("by default before drafting or revising a document intended for delivery", section)
         self.assertIn("HANDOFF_NODE notes", section)
-        self.assertIn("A chat reply or a temporary work note uses the Constitution", section)
-        node = ROOT / "skills/engifoundry-trueman/SKILL.md"
-        self.assertIn("当次任务适用的宪法验收等级", node.read_text())
-        self.assertFalse((node.parent / "scripts").exists())
+        self.assertIn("A document delivered as a chat message follows the same rule", section)
+        self.assertNotIn(PLAIN_LANGUAGE.parent.name, section)
+
+        trueman = TRUEMAN.read_text()
+        child_path = "../engifoundry-plain-language/SKILL.md"
+        self.assertIn(f"]({child_path})", trueman)
+        self.assertEqual((TRUEMAN.parent / child_path).resolve(strict=True), PLAIN_LANGUAGE)
+        self.assertIn("当次任务适用的宪法验收等级", trueman)
+        self.assertFalse((TRUEMAN.parent / "scripts").exists())
+
+    def test_chat_plain_language_requires_an_explicit_rewrite_request(self):
+        router = ROUTER.read_text()
+        section = router.split("## Chat Replies", 1)[1].split("## External Extension Discovery", 1)[0]
+        self.assertIn("../engifoundry-plain-language/SKILL.md", section)
+        self.assertIn("only when the user explicitly requests a rewrite in plain language", section)
+        self.assertIn("Ordinary chat replies and temporary work notes follow the Constitution", section)
 
     def test_tdd_node_is_opt_in_at_both_routing_layers(self):
         router = ROUTER.read_text()

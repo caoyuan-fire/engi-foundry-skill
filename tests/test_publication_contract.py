@@ -11,7 +11,7 @@ MANIFEST = ROOT / "engifoundry.manifest.json"
 ENTRY_UI = ROOT / "skills" / "engifoundry" / "agents" / "openai.yaml"
 NATIVE_MCP = ROOT / ".mcp.json"
 PORTABLE_MCP = ROOT / "mcp.json"
-RELEASE_VERSION = "0.6.1"
+RELEASE_VERSION = "0.6.2"
 MCP_URL = "https://foundryx.site/mcp"
 
 
@@ -34,6 +34,7 @@ class PublicationContractTests(unittest.TestCase):
                 "skills/engifoundry-ochestr",
                 "skills/engifoundry-tdd",
                 "skills/engifoundry-trueman",
+                "skills/engifoundry-plain-language",
             ],
         )
         for retired in ("orch", "exec", "review", "verify", "deliver"):

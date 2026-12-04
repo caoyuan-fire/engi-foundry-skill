@@ -2,7 +2,7 @@
   "name": "engifoundry",
   "pluginName": "engifoundry-bundle",
   "displayName": "EngiFoundry",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "skillRoot": "skills",
   "entrySkill": "skills/engifoundry",
   "routerSkill": "skills/engifoundry-router",
@@ -10,7 +10,8 @@
     "skills/engifoundry-init",
     "skills/engifoundry-ochestr",
     "skills/engifoundry-tdd",
-    "skills/engifoundry-trueman"
+    "skills/engifoundry-trueman",
+    "skills/engifoundry-plain-language"
   ],
   "supportingSkills": [
     "skills/engifoundry-audit",

@@ -19,4 +19,4 @@ description: Apply the Alive like agent Constitution to documents delivered to p
 
 ## 按现有验收规则交付
 
-写作时从读者角度看一遍，遇到读者需要猜的地方就补清楚。需要验收时，按当次任务适用的宪法验收等级执行。
+写作时从读者角度看一遍，遇到读者需要猜的地方就补清楚。内容定下来后，读取 [engifoundry-plain-language](../engifoundry-plain-language/SKILL.md)，在交付前校一遍本次新写或获准修改的正文。需要验收时，按当次任务适用的宪法验收等级执行。

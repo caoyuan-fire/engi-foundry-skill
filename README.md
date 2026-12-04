@@ -27,7 +27,7 @@ In an initialized project, invoke `$engifoundry-tdd` or explicitly ask to execut
 
 ## Document delivery
 
-In initialized projects, the Router loads `engifoundry-trueman` when drafting or revising a document for delivery. It applies the Alive like agent Constitution from the reader's perspective.
+In initialized projects, the Router loads `engifoundry-trueman` when drafting or revising a document for delivery. Trueman organizes the document around what the reader needs and uses `engifoundry-plain-language` to edit the prose before delivery. For chat replies, the Router uses the same editing rules when the user explicitly asks for a plain-language rewrite.
 
 ## Optional extension discovery
 
@@ -253,6 +253,7 @@ skills/engifoundry-init/       Scaffold templates and migration
 skills/engifoundry-ochestr/    OCHESTR planning and execution
 skills/engifoundry-tdd/        Explicit test-driven development
 skills/engifoundry-trueman/    Default document writing rules
+skills/engifoundry-plain-language/ Plain-language editing and examples
 skills/engifoundry-audit/      Task levels and milestone selection
 skills/engifoundry-docs/       Detailed human-readable documents from project records
 hooks/                         Session-start Entry injection

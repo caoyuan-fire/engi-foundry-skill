@@ -2,7 +2,7 @@
   "name": "engifoundry-bundle",
   "displayName": "EngiFoundry Bundle",
   "description": "Engineering task execution, optional planning and TDD, and document handoff.",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "author": {
     "name": "EngiFoundry"
   },

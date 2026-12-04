@@ -1,6 +1,6 @@
 {
   "name": "engifoundry-bundle",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Engineering task execution, optional planning and TDD, and document handoff.",
   "skills": "./skills/"
 }

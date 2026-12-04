@@ -27,7 +27,7 @@ English documentation: [../README.md](../README.md).
 
 ## 文档交付
 
-已初始化的项目在编写或修订交付文档时，Router 默认加载 `engifoundry-trueman`，按读者的用途落实「Alive like agent」宪法。
+已初始化的项目在编写或修订交付文档时，Router 默认加载 `engifoundry-trueman`。Trueman 按读者的用途组织内容，交付前用 `engifoundry-plain-language` 校稿。用户明确要求改写聊天答复的表达时，Router 也可直接使用这套校稿规则。
 
 ## 可选扩展发现
 
@@ -251,6 +251,7 @@ skills/engifoundry-init/       脚手架模板与迁移
 skills/engifoundry-ochestr/    OCHESTR 编排与执行
 skills/engifoundry-tdd/        手动启用的测试驱动开发
 skills/engifoundry-trueman/    默认加载的文档写作规则
+skills/engifoundry-plain-language/  朴素表达的校稿规则与示例
 skills/engifoundry-audit/      任务分级与里程碑选择
 skills/engifoundry-docs/       从工程记录提炼详细人读文档
 hooks/                         会话开始时注入 Entry
