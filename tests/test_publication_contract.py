@@ -11,7 +11,7 @@ MANIFEST = ROOT / "engifoundry.manifest.json"
 ENTRY_UI = ROOT / "skills" / "engifoundry" / "agents" / "openai.yaml"
 NATIVE_MCP = ROOT / ".mcp.json"
 PORTABLE_MCP = ROOT / "mcp.json"
-RELEASE_VERSION = "0.6.2"
+RELEASE_VERSION = "0.6.3"
 MCP_URL = "https://foundryx.site/mcp"
 
 
@@ -164,6 +164,9 @@ class PublicationContractTests(unittest.TestCase):
         context = output["additionalContext"]
         self.assertIn("<ENGIFOUNDRY_ENTRY>", context)
         self.assertIn("engifoundry.config.json", context)
+        entry = context.split("<ENGIFOUNDRY_ENTRY>", 1)[1].split("</ENGIFOUNDRY_ENTRY>", 1)[0]
+        self.assertIn("../engifoundry-trueman/SKILL.md", entry)
+        self.assertNotIn("../engifoundry-plain-language/SKILL.md", entry)
         constitution = (ROOT / "skills/engifoundry/references/constitution.md").read_text(encoding="utf-8").strip()
         self.assertIn(
             f"<ENGIFOUNDRY_CONSTITUTION>\n{constitution}\n</ENGIFOUNDRY_CONSTITUTION>",

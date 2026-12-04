@@ -1,6 +1,6 @@
 ---
 name: engifoundry-plain-language
-description: Copyedit prose in an initialized EngiFoundry project. Trueman uses this Node before document delivery, and the Router uses it when the user explicitly requests a plain-language rewrite of a chat reply.
+description: Copyedit prose before document delivery through EngiFoundry Trueman. The project Router also uses this Node for explicitly requested plain-language rewrites of chat replies.
 ---
 
 # EngiFoundry Plain Language

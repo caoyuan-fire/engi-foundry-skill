@@ -8,6 +8,7 @@ RUNTIME_RULES = ROOT / "skills" / "engifoundry-router" / "references" / "runtime
 OCHESTR = ROOT / "skills/engifoundry-ochestr/SKILL.md"
 TDD = ROOT / "skills/engifoundry-tdd/SKILL.md"
 TRUEMAN = ROOT / "skills/engifoundry-trueman/SKILL.md"
+ENTRY = ROOT / "skills/engifoundry/SKILL.md"
 PLAIN_LANGUAGE = ROOT / "skills/engifoundry-plain-language/SKILL.md"
 CONSTITUTION = ROOT / "skills/engifoundry/references/constitution.md"
 
@@ -21,13 +22,14 @@ class RoutingContractTests(unittest.TestCase):
         self.assertIn("another project remains ordinary work", router)
         self.assertIn("whether or not the project is already initialized", router)
 
-    def test_missing_or_incomplete_initialization_skips_other_workflows(self):
+    def test_missing_or_incomplete_initialization_skips_project_workflows(self):
         router = ROUTER.read_text()
-        self.assertIn("require an initialization record with status `complete` before any further routing", router)
+        self.assertIn("require an initialization record with status `complete` before continuing in this Router", router)
         self.assertIn("the Constitution's uninitialized-workspace rule and its DIRECT standards for coding", router)
         self.assertIn("even if the user names an EngiFoundry workflow", router)
-        self.assertIn("without loading a Node or discovering extensions", router)
-        self.assertLess(router.index("../engifoundry-init/SKILL.md"), router.index("before any further routing"))
+        self.assertIn("Continue under the Entry's shared rules", router)
+        self.assertIn("without selecting project workflow Nodes or discovering extensions", router)
+        self.assertLess(router.index("../engifoundry-init/SKILL.md"), router.index("before continuing in this Router"))
 
     def test_ochestr_requires_positive_user_intent(self):
         router = ROUTER.read_text()
@@ -76,20 +78,29 @@ class RoutingContractTests(unittest.TestCase):
         self.assertIn("Constitution's L1–L3 acceptance rules", RUNTIME_RULES.read_text())
         self.assertIn("runtime-rules.md#acceptance-before-delivery", OCHESTR.read_text())
 
-    def test_trueman_loads_by_default_for_documents_in_initialized_projects(self):
-        router = ROUTER.read_text()
-        section = router.split("## Document Delivery", 1)[1].split("## Chat Replies", 1)[0]
-        self.assertIn("In an initialized project, load", section)
-        self.assertIn("../engifoundry-trueman/SKILL.md", section)
+    def test_default_document_route_reaches_trueman_without_project_router(self):
+        delivery, project_workflows = ENTRY.read_text().split("## Project Workflows", 1)
+        section = delivery.split("## Document Delivery", 1)[1]
+        trueman_path = "../engifoundry-trueman/SKILL.md"
+        self.assertIn("In every workspace, load", section)
+        self.assertIn(f"]({trueman_path})", section)
+        self.assertEqual((ENTRY.parent / trueman_path).resolve(strict=True), TRUEMAN)
         self.assertIn("by default before drafting or revising a document intended for delivery", section)
-        self.assertIn("HANDOFF_NODE notes", section)
+        self.assertIn("articles", section)
+        self.assertIn("handoff notes", section)
         self.assertIn("A document delivered as a chat message follows the same rule", section)
+        self.assertIn("Ordinary chat replies and temporary work notes follow the Constitution", section)
+        self.assertNotIn("engifoundry.config.json", section)
+        self.assertIn("engifoundry.config.json", project_workflows)
+        self.assertNotIn(trueman_path, ROUTER.read_text())
         self.assertNotIn(PLAIN_LANGUAGE.parent.name, section)
 
         trueman = TRUEMAN.read_text()
         child_path = "../engifoundry-plain-language/SKILL.md"
         self.assertIn(f"]({child_path})", trueman)
         self.assertEqual((TRUEMAN.parent / child_path).resolve(strict=True), PLAIN_LANGUAGE)
+        self.assertNotIn("Init", trueman)
+        self.assertNotIn("initialized", PLAIN_LANGUAGE.read_text())
         self.assertIn("当次任务适用的宪法验收等级", trueman)
         self.assertFalse((TRUEMAN.parent / "scripts").exists())
 

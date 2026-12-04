@@ -11,7 +11,7 @@ Use `./engifoundry.config.json` as the project entry. When present, read the ini
 
 For an explicit request to initialize, migrate, or upgrade EngiFoundry, read [Init](../engifoundry-init/SKILL.md) whether or not the project is already initialized.
 
-For other work, require an initialization record with status `complete` before any further routing. If the record is missing or incomplete, apply the Constitution's uninitialized-workspace rule and its DIRECT standards for coding. This applies even if the user names an EngiFoundry workflow. Continue the requested work without loading a Node or discovering extensions.
+For project workflows, require an initialization record with status `complete` before continuing in this Router. If the record is missing or incomplete, apply the Constitution's uninitialized-workspace rule and its DIRECT standards for coding. This applies even if the user names an EngiFoundry workflow. Continue under the Entry's shared rules without selecting project workflow Nodes or discovering extensions.
 
 In an initialized project, apply this Router to actionable work materially related to the project. A request about another project remains ordinary work unless the user explicitly puts it under EngiFoundry.
 
@@ -29,9 +29,7 @@ When enabled, route to the bundled [engifoundry-ochestr](../engifoundry-ochestr/
 
 In an initialized project, route to [engifoundry-tdd](../engifoundry-tdd/SKILL.md) only when the user explicitly references this Skill for execution, such as `$engifoundry-tdd`, or asks to execute the current task using TDD, for example “使用 TDD 原则执行”. Requests for ordinary tests or explanations of TDD do not select this Node. Neither task level nor OCHESTR selects it automatically. The user can explicitly request both Nodes for the same task.
 
-## Document Delivery
-
-In an initialized project, load [engifoundry-trueman](../engifoundry-trueman/SKILL.md) by default before drafting or revising a document intended for delivery, including reports, specifications, guides, and HANDOFF_NODE notes. A document delivered as a chat message follows the same rule.
+## Documents from Project Records
 
 When the user explicitly asks for a detailed document from project records, also read `engifoundry-docs`. The HANDOFF_NODE note format follows Runtime Rules.
 

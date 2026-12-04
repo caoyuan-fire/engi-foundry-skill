@@ -34,6 +34,7 @@ class EntryContractTests(unittest.TestCase):
         constitution = (ENTRY.parent / "references/constitution.md").read_text()
         rule = next(line for line in constitution.splitlines() if line.startswith("4. "))
         self.assertIn("未完成 EngiFoundry Init", rule)
+        self.assertNotIn("只遵守本宪法", rule)
         self.assertIn("始终不启用 **HANDOFF_NODE**", rule)
         self.assertIn("Coding 工程任务自动附加下文的 [**DIRECT** 规则](#direct)", rule)
 

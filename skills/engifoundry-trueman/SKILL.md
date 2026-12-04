@@ -1,11 +1,11 @@
 ---
 name: engifoundry-trueman
-description: Apply the Alive like agent Constitution to documents delivered to people. EngiFoundry Router loads this Node by default when drafting or revising a document for an initialized project.
+description: Apply the Alive like agent Constitution when drafting or revising a document for delivery. The EngiFoundry Entry loads this Node by default in every workspace.
 ---
 
 # EngiFoundry Trueman
 
-这是对话宪法在文档交付中的用法。适用于已完成 EngiFoundry Init 的项目。先根据已有上下文判断谁会读这份文档、要拿它做什么，再按读者的需要组织内容。用户指定的读者、格式和深度直接沿用。
+这是对话宪法在文档交付中的用法。先根据已有上下文判断谁会读这份文档、要拿它做什么，再按读者的需要组织内容。用户指定的读者、格式和深度直接沿用。
 
 ## 让读者读完就能用
 

@@ -27,7 +27,7 @@ English documentation: [../README.md](../README.md).
 
 ## 文档交付
 
-已初始化的项目在编写或修订交付文档时，Router 默认加载 `engifoundry-trueman`。Trueman 按读者的用途组织内容，交付前用 `engifoundry-plain-language` 校稿。用户明确要求改写聊天答复的表达时，Router 也可直接使用这套校稿规则。
+插件启用后，在任何工作区编写或修订交付文档，入口都会默认加载 `engifoundry-trueman`。Trueman 按读者的用途组织内容，交付前用 `engifoundry-plain-language` 校稿。在已初始化的项目中，用户明确要求改写聊天答复的表达时，Router 也会使用这套校稿规则。
 
 ## 可选扩展发现
 
@@ -47,7 +47,7 @@ engifoundry.config.json
   templates/handoff.md
 ```
 
-项目完成初始化后，Router 会自动处理与项目相关的工程任务。插件启用时，未初始化的工作区只遵守宪法，Coding 任务自动附加 DIRECT 规则。HANDOFF_NODE 与 OCHESTR 在完成初始化后才可使用。
+项目完成初始化后，Router 会自动处理与项目相关的工程任务。插件启用时，未初始化的工作区也使用宪法和文档交付规则，Coding 任务自动附加 DIRECT 规则。HANDOFF_NODE 与 OCHESTR 在完成初始化后才可使用。
 
 ## 安装
 

@@ -9,7 +9,7 @@ description: Create a detailed human-readable document from EngiFoundry project 
 
 Use this supporting Skill only for an explicit request for a detailed document. Use Router Runtime Rules for HANDOFF_NODE notes.
 
-Follow the Router's [document delivery rules](../engifoundry-router/SKILL.md#document-delivery) when writing the document.
+Follow the Entry's [document delivery rules](../engifoundry/SKILL.md#document-delivery) when writing the document.
 
 Read `./engifoundry.config.json`, the project-owned workspace guide, the user's requested subject, and only the primary records and artifacts needed for that subject. Derive the audience, language, depth, file type, and destination from the request and project conventions. When unspecified, use the user's language, Markdown, and the closest matching project-owned documentation or artifact location.
 

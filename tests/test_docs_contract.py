@@ -21,7 +21,7 @@ class DocsContractTests(unittest.TestCase):
     def test_docs_uses_shared_writing_rules_and_fit_for_purpose_format(self):
         content = SKILL.read_text()
         self.assertIn("runtime", content.lower())
-        self.assertIn("../engifoundry-router/SKILL.md#document-delivery", content)
+        self.assertIn("../engifoundry/SKILL.md#document-delivery", content)
         self.assertIn("Use a format that fits the user's request and the document's purpose", content)
 
     def test_docs_is_rules_without_program_interface(self):

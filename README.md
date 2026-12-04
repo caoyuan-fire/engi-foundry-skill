@@ -27,7 +27,7 @@ In an initialized project, invoke `$engifoundry-tdd` or explicitly ask to execut
 
 ## Document delivery
 
-In initialized projects, the Router loads `engifoundry-trueman` when drafting or revising a document for delivery. Trueman organizes the document around what the reader needs and uses `engifoundry-plain-language` to edit the prose before delivery. For chat replies, the Router uses the same editing rules when the user explicitly asks for a plain-language rewrite.
+With the plugin enabled, the Entry loads `engifoundry-trueman` when drafting or revising a document for delivery in any workspace. Trueman organizes the document around what the reader needs and uses `engifoundry-plain-language` to edit the prose before delivery. In initialized projects, the Router also uses the same editing rules for chat replies when the user explicitly asks for a plain-language rewrite.
 
 ## Optional extension discovery
 
@@ -47,7 +47,7 @@ engifoundry.config.json
   templates/handoff.md
 ```
 
-The root entry activates routing for relevant work after Init. Before Init, the enabled plugin applies the Constitution and adds DIRECT standards automatically for coding tasks. HANDOFF_NODE and OCHESTR require completed initialization.
+After Init, the root config activates project workflow routing. Before Init, the enabled plugin applies the Constitution, its document delivery rules, and DIRECT standards for coding tasks. HANDOFF_NODE and OCHESTR require completed initialization.
 
 ## Installation
 
